@@ -55,7 +55,11 @@ const Navbar: React.FC<NavbarProps> = ({ onSearch }) => {
         </div>
 
         {/* Search Button */}
-        <button className="btn btn-outline-primary ms-2" onClick={onSearch}>
+        <button
+          className="btn btn-outline-primary ms-2"
+          onClick={onSearch}
+          aria-label="Search transactions"
+        >
           <i className="fa fa-search" aria-hidden="true"></i>
         </button>
       </div>
