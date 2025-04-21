@@ -1,7 +1,12 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
+import { SingleValue } from "react-select";
 
+type OptionType = {
+  label: string;
+  value: string;
+};
 const INITIAL_PAGINATION = {
   currentPage: 1,
   limit: 3,
@@ -43,6 +48,9 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
       logicalOperator: "AND",
     },
   ]);
+  const [selectedDateValue, setSelectedDateValue] = useState<string | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
 
@@ -61,7 +69,11 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     fetchCategoriesAndSubcategories();
   }, []);
 
-  type Field = { label: string; value: string; type: "text" | "number" };
+  type Field = {
+    label: string;
+    value: string;
+    type: "text" | "number";
+  };
   type Operator = { label: string; value: string };
 
   const fields: Field[] = [
@@ -83,7 +95,24 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
       { label: "<=", value: "<=" },
     ],
   };
-
+  const dateOptions = [
+    { label: "1 Year", value: "1yr" },
+    { label: "2 Years", value: "2yr" },
+    { label: "3 Years", value: "3yr" },
+    { label: "1 - 3 Years", value: "1-3yr" },
+  ];
+  const handleDateRangeChange = (index: number, selected: any) => {
+    // Update the filter based on the selected date range
+    setFilters((prevFilters) => {
+      return prevFilters.map((filter, i) => {
+        if (i !== index) return filter;
+        return {
+          ...filter,
+          value: selected.value, // Update the filter with the selected value
+        };
+      });
+    });
+  };
   const handleAddFilter = () => {
     setFilters([
       ...filters,
@@ -101,11 +130,34 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
   };
 
   const handleFieldChange = (index: number, selected: any) => {
-    setFilters((prevFilters) =>
-      prevFilters.map((filter, i) =>
-        i === index ? { ...filter, field: selected.value, value: "" } : filter
-      )
-    );
+    setFilters((prevFilters) => {
+      return prevFilters.map((filter, i) => {
+        if (i !== index) return filter;
+
+        const previousField = fields.find((f) => f.value === filter.field);
+        const newField = fields.find((f) => f.value === selected.value);
+
+        const previousType = previousField?.type;
+        const newType = newField?.type;
+
+        let updatedOperator = filter.operator;
+
+        // If the type changed or operator is invalid for the new type, reset operator
+        if (
+          previousType !== newType ||
+          !operators[newType!].some((op) => op.value === filter.operator)
+        ) {
+          updatedOperator = operators[newType!][0].value; // default operator for new type
+        }
+
+        return {
+          ...filter,
+          field: selected.value,
+          operator: updatedOperator,
+          value: "",
+        };
+      });
+    });
   };
 
   const handleOperatorChange = (index: number, selected: any) => {
@@ -132,6 +184,43 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     setFilters(updatedFilters);
   };
 
+  // const handleSearch = async () => {
+  //   setError(null);
+
+  //   if (filters.some((filter) => !filter.value)) {
+  //     setError("Please fill in all filter values.");
+  //     return;
+  //   }
+
+  //   const sanitizedFilters = filters.map((filter) => ({
+  //     ...filter,
+  //     value: filter.value.replace(/['";]/g, ""),
+  //   }));
+
+  //   // Prepare the date filter logic for the query
+  //   const query = sanitizedFilters
+  //     .map((filter) => {
+  //       const fieldType = fields.find(
+  //         (field) => field.value === filter.field
+  //       )?.type;
+
+  //       let value = fieldType === "text" ? `'${filter.value}'` : filter.value;
+  //       let operator = filter.operator;
+
+  //       if (
+  //         filter.field === "category.id" ||
+  //         filter.field === "category.parentId"
+  //       ) {
+  //         operator = "=";
+  //         value = `'${filter.value}'`;
+  //       }
+
+  //       return `${filter.field} ${operator} ${value}`;
+  //     })
+  //     .join(" AND ");
+
+  //   onSearchResult(query);
+  // };
   const handleSearch = async () => {
     setError(null);
 
@@ -145,21 +234,51 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
       value: filter.value.replace(/['";]/g, ""),
     }));
 
-    const query = sanitizedFilters
+    const today = new Date();
+    let dateFilter = "";
+
+    if (selectedDateValue) {
+      const fromDate = new Date();
+      const toDate = new Date();
+
+      switch (selectedDateValue) {
+        case "1yr":
+          fromDate.setFullYear(today.getFullYear() - 1);
+          dateFilter = `date >= '${fromDate.toISOString().split("T")[0]}'`;
+          break;
+        case "2yr":
+          fromDate.setFullYear(today.getFullYear() - 2);
+          dateFilter = `date >= '${fromDate.toISOString().split("T")[0]}'`;
+          break;
+        case "3yr":
+          fromDate.setFullYear(today.getFullYear() - 3);
+          dateFilter = `date >= '${fromDate.toISOString().split("T")[0]}'`;
+          break;
+        case "1-3yr":
+          fromDate.setFullYear(today.getFullYear() - 3);
+          toDate.setFullYear(today.getFullYear() - 1);
+          dateFilter = `date >= '${
+            fromDate.toISOString().split("T")[0]
+          }' AND date <= '${toDate.toISOString().split("T")[0]}'`;
+          break;
+        default:
+          break;
+      }
+    }
+
+    // Build query from filters
+    const filterQuery = sanitizedFilters
       .map((filter) => {
         const fieldType = fields.find(
           (field) => field.value === filter.field
         )?.type;
-
         let value = fieldType === "text" ? `'${filter.value}'` : filter.value;
         let operator = filter.operator;
 
-        if (filter.field === "category.id") {
-          operator = "=";
-          value = `'${filter.value}'`;
-        }
-
-        if (filter.field === "category.parentId") {
+        if (
+          filter.field === "category.id" ||
+          filter.field === "category.parentId"
+        ) {
           operator = "=";
           value = `'${filter.value}'`;
         }
@@ -168,7 +287,10 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
       })
       .join(" AND ");
 
-    onSearchResult(query);
+    // Combine filterQuery and dateFilter
+    const fullQuery = [filterQuery, dateFilter].filter(Boolean).join(" AND ");
+
+    onSearchResult(fullQuery);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -214,6 +336,19 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
 
           return (
             <div key={index} className="row g-2">
+              <div className="col-md-3 col-sm mb-3">
+                {!(filters.length > 1 && index > 0) && (
+                  <Select
+                    options={dateOptions}
+                    value={dateOptions.find(
+                      (option) => option.value === selectedDateValue
+                    )}
+                    onChange={(selected: SingleValue<OptionType>) => {
+                      setSelectedDateValue(selected?.value || null);
+                    }}
+                  />
+                )}
+              </div>
               <div className="row">
                 <div className="col-md-3 col-sm mb-3">
                   <Select
@@ -272,6 +407,14 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
                     />
                   )}
                 </div>
+                <div className="col-md-1 col-sm mb-3">
+                  <button
+                    className="btn btn-outline-primary"
+                    onClick={handleAddFilter}
+                  >
+                    Add Filter
+                  </button>
+                </div>
                 {filters.length > 1 && index > 0 && (
                   <div className="col-md-1 col-sm mb-3">
                     <button
@@ -288,9 +431,6 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
         })}
         {error && <p style={{ color: "red" }}>{error}</p>}
         <div className="d-flex align-items-center gap-2 flex-wrap">
-          <button className="btn btn-outline-primary" onClick={handleAddFilter}>
-            Add Filter
-          </button>
           <button className="btn btn-outline-primary" onClick={handleSearch}>
             Search
           </button>
