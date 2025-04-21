@@ -277,65 +277,72 @@ const BulkInsertForm: React.FC<BulkInsertFormProps> = ({
   };
 
   return (
-    <>
-      <Form onSubmit={handleBulkInsert} className="p-md-2 p-0">
-        {errorMessage && <Alert variant="danger">{errorMessage}</Alert>}
-        <fieldset className="transaction-box position-relative mb-4">
-          <legend className="transaction-title">Bulk Insert</legend>
-          <div className="">
-            <div className="">
-              <Form.Group controlId="formDate" className="mb-3">
-                <Form.Label>Date:</Form.Label>
-                <Form.Control
-                  type="date"
-                  name="date"
-                  placeholder="Select date"
-                  size="sm"
-                  min={"2000-01-01"}
-                  max={"2100-01-01"}
-                  value={formData.date}
-                  onChange={handleChange}
-                />
-              </Form.Group>
-            </div>
-            <div className="">
-              <Form.Group controlId="formTitle" className="mb-3">
-                <Form.Label>Bulk Entries:</Form.Label>
-                <textarea
-                  className="form-control"
-                  value={formData.title}
-                  placeholder="Enter Bulk entries"
-                  onChange={handleChange}
-                  rows={40}
-                  cols={50}
-                  name="title"
-                ></textarea>
-              </Form.Group>
-            </div>
-          </div>
-          <div className="transaction-btn d-flex align-items-center gap-2 justify-content-center">
-            <div className="">
-              <button
-                className="btn btn-outline-primary d-block mx-auto "
-                type="submit"
-              >
-                Bulk Insert
-              </button>
-            </div>
-            <div className="">
-              <button
-                className="btn btn-outline-primary d-block mx-auto px-4"
-                onClick={() => {
-                  onSuccess();
-                }}
-              >
-                Back
-              </button>
-            </div>
-          </div>
-        </fieldset>
-      </Form>
-    </>
+    <div className="container">
+      <div className="row justify-content-center">
+        <div className="col-md-8 col-lg-6">
+          <Form onSubmit={handleBulkInsert} className="p-md-2 p-0">
+            {errorMessage && <Alert variant="danger">{errorMessage}</Alert>}
+            <fieldset className="transaction-box position-relative mb-4">
+              <legend className="transaction-title">Bulk Insert</legend>
+              <div className="">
+                <div className="">
+                  <Form.Group controlId="formDate" className="mb-3">
+                    <Form.Label>Date:</Form.Label>
+                    <Form.Control
+                      type="date"
+                      name="date"
+                      placeholder="Select date"
+                      size="sm"
+                      min={"2000-01-01"}
+                      max={"2100-01-01"}
+                      value={formData.date}
+                      onChange={handleChange}
+                    />
+                  </Form.Group>
+                </div>
+                <div className="">
+                  <Form.Group controlId="formTitle" className="mb-3">
+                    <Form.Label>Bulk Entries:</Form.Label>
+                    <textarea
+                      className="form-control"
+                      value={formData.title}
+                      placeholder="Enter Bulk entries"
+                      onChange={handleChange}
+                      style={{
+                        width: "100%", // Full width of the container
+                        height: "300px", // Adjust the height
+                        resize: "both", // Allow resizing the textarea manually
+                      }}
+                      name="title"
+                    ></textarea>
+                  </Form.Group>
+                </div>
+              </div>
+              <div className="transaction-btn d-flex align-items-center gap-2 justify-content-center">
+                <div className="">
+                  <button
+                    className="btn btn-outline-primary d-block mx-auto "
+                    type="submit"
+                  >
+                    Bulk Insert
+                  </button>
+                </div>
+                <div className="">
+                  <button
+                    className="btn btn-outline-primary d-block mx-auto px-4"
+                    onClick={() => {
+                      onSuccess();
+                    }}
+                  >
+                    Back
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+          </Form>
+        </div>
+      </div>
+    </div>
   );
 };
 

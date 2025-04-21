@@ -124,18 +124,21 @@ const TransactionList: React.FC<TransactionListProps> = ({
                 <td data-label="Status">
                   {status === "all" ? (
                     <span
-                      className={`badge ${
+                      className={`status-badge ${
                         transaction.status === "pending"
-                          ? "bg-warning text-dark"
+                          ? "status-pending"
                           : transaction.status === "completed"
-                          ? "bg-success"
-                          : "bg-secondary"
+                          ? "status-completed"
+                          : "status-later"
                       }`}
+                      style={{ textTransform: "capitalize" }}
                     >
                       {transaction.status}
                     </span>
                   ) : (
-                    transaction.status
+                    <span style={{ textTransform: "capitalize" }}>
+                      {transaction.status}
+                    </span>
                   )}
                 </td>
 
@@ -190,13 +193,22 @@ const TransactionList: React.FC<TransactionListProps> = ({
 
                 {transaction.status === "completed" && (
                   <td className="text-end" data-label="Action">
-                    <Button
-                      variant="outline-primary"
-                      className="border-0"
-                      onClick={() => handleShow(transaction)}
+                    <OverlayTrigger
+                      placement="top"
+                      overlay={
+                        <Tooltip id={`tooltip-view-${transaction.id}`}>
+                          View Details
+                        </Tooltip>
+                      }
                     >
-                      <i className="fa fa-eye"></i>
-                    </Button>
+                      <Button
+                        variant="outline-primary"
+                        className="border-0"
+                        onClick={() => handleShow(transaction)}
+                      >
+                        <i className="fa fa-eye"></i>
+                      </Button>
+                    </OverlayTrigger>
                   </td>
                 )}
               </tr>
@@ -206,12 +218,14 @@ const TransactionList: React.FC<TransactionListProps> = ({
       )}
 
       {showPagination && totalItems > limit && (
-        <PaginationControls
-          totalItems={totalItems}
-          currentPage={currentPage}
-          limit={limit}
-          onPageChange={onPageChange}
-        />
+        <div className="d-flex justify-content-center mt-3">
+          <PaginationControls
+            totalItems={totalItems}
+            currentPage={currentPage}
+            limit={limit}
+            onPageChange={onPageChange}
+          />
+        </div>
       )}
       <Modal show={show} onHide={handleClose}>
         <Modal.Header closeButton>

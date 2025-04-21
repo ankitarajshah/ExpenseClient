@@ -10,7 +10,6 @@ import "react-toastify/dist/ReactToastify.css";
 import Select from "react-select";
 import { useNavigate, useParams } from "react-router-dom";
 
-
 type Account = {
   id: string;
   name: string;
@@ -85,7 +84,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
- 
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -379,7 +378,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   };
 
   return (
-    <div className="container">
+    <div className="container col-md-8 col-lg-6">
       <div className="justify-content-center">
         <div>
           <div className="my-2">

@@ -6,6 +6,7 @@ import reportWebVitals from "./reportWebVitals";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { BrowserRouter } from "react-router-dom";
 import { TabProvider } from "./contexts/TabContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import "react-datepicker/dist/react-datepicker.css";
 
 const root = ReactDOM.createRoot(
@@ -14,14 +15,13 @@ const root = ReactDOM.createRoot(
 root.render(
   <React.StrictMode>
     <BrowserRouter>
-      <TabProvider>
-        <App />
-      </TabProvider>
+      <ThemeProvider>
+        <TabProvider>
+          <App />
+        </TabProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>
 );
 
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
 reportWebVitals();

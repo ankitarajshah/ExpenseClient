@@ -108,38 +108,29 @@ const App: React.FC = () => {
     async (tab: TabNames, page: number, query: string = "") => {
       setLoading(true);
       setError(null);
-  
+
       try {
         const { limit } = pagination[tab];
-  
+
         const response = await axios.get(API_URL, {
           params: { status: tab, page, limit, query },
         });
-  
+
         if (response.data.success) {
           const result = response.data.result;
-  
+
           // For "all", use flat structure; for others, access via key
-          const responseData =
-            tab === "all" ? result : result[tab];
-  
-          const {
-            transactions,
-            totalItems,
-            totalPages,
-            currentPage,
-          } = responseData;
-  
+          const responseData = tab === "all" ? result : result[tab];
+
+          const { transactions, totalItems, totalPages, currentPage } =
+            responseData;
+
           console.log(transactions, "transactions");
           setTransactions(transactions);
           updatePagination(tab, { currentPage, totalItems, totalPages });
-  
+
           // Handle empty page (e.g. if last item was deleted)
-          if (
-            transactions.length === 0 &&
-            currentPage > 1 &&
-            totalPages > 0
-          ) {
+          if (transactions.length === 0 && currentPage > 1 && totalPages > 0) {
             const prevPage = Math.max(currentPage - 1, 1);
             if (prevPage !== currentPage) {
               await fetchTransactions(tab, prevPage, query);
@@ -157,7 +148,7 @@ const App: React.FC = () => {
     },
     [pagination, updatePagination]
   );
-  
+
   const handleSearchResult = async (query: string) => {
     setSearchQuery(query);
 
@@ -355,7 +346,7 @@ const App: React.FC = () => {
       )}
 
       {!isInFormMode && showTabs && (
-        <div className="nav nav-tabs my-3 d-flex gap-2 text-end align-items-center justify-content-between flex-wrap p-3">
+        <div className="container nav nav-tabs my-3 d-flex gap-2 text-end align-items-center justify-content-between flex-wrap p-3">
           <div className="d-flex flex-wrap text-end align-items-center">
             {(["all", "pending", "completed", "later"] as TabNames[]).map(
               (tab) => (
