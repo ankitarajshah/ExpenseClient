@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import CreatableSelect from "react-select/creatable";
@@ -80,10 +80,19 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [persons, setPersons] = useState<Person[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [amount, setAmount] = useState<number | string>("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const amountRef = useRef<HTMLInputElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (transactionId && amountRef.current) {
+      amountRef.current.focus();
+    }
+    if (!transactionId && titleInputRef.current) {
+      titleInputRef.current.focus(); // Focus when modal/form shows
+    }
+  }, [transactionId]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -300,7 +309,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       }
 
       if (!formData.categoryId) {
-        toast.error("Category is required.");
+        toast.error("Category and Subcategory is required.");
         return;
       }
       if (!formData.amount) {
@@ -378,7 +387,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   };
 
   return (
-    <div className="container col-md-8 col-lg-6">
+    <div className="container mt-4 col-md-8 col-lg-6">
       <div className="justify-content-center">
         <div>
           <div className="my-2">
@@ -405,6 +414,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
                         placeholder="Title"
                         size="sm"
                         disabled={loading}
+                        ref={titleInputRef}
                       />
                     </Form.Group>
                   </div>
@@ -419,6 +429,23 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
                         placeholder="date"
                         size="sm"
                         disabled={loading}
+                        max={new Date().toISOString().split("T")[0]}
+                      />
+                    </Form.Group>
+                  </div>
+                  <div className="col-md-6 col-sm-12 mb-2">
+                    <Form.Group controlId="formAmount">
+                      <Form.Label>Amount:</Form.Label>
+                      <Form.Control
+                        type="number"
+                        name="amount"
+                        value={formData.amount ?? ""}
+                        onChange={handleInputChange}
+                        placeholder="Amount"
+                        size="sm"
+                        disabled={loading}
+                        ref={amountRef}
+                        min="0"
                       />
                     </Form.Group>
                   </div>
@@ -434,20 +461,6 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
                         }
                         categoryId={formData.categoryId}
                         transactionId={transactionId}
-                      />
-                    </Form.Group>
-                  </div>
-                  <div className="col-md-6 col-sm-12 mb-2">
-                    <Form.Group controlId="formAmount">
-                      <Form.Label>Amount:</Form.Label>
-                      <Form.Control
-                        type="text"
-                        name="amount"
-                        value={formData.amount ?? ""}
-                        onChange={handleInputChange}
-                        placeholder="Amount"
-                        size="sm"
-                        disabled={loading}
                       />
                     </Form.Group>
                   </div>

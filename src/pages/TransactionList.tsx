@@ -98,7 +98,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
       : transactions.filter((transaction) => transaction.status === status);
   console.log({ filteredTransactions });
   return (
-    <div className="container mt-md-4 mt-0 transaction-table-section">
+    <div className={`container mt-md-4 mt-0 transaction-table-section`}>
       {filteredTransactions.length === 0 ? (
         <Alert variant="info">No transactions found.</Alert>
       ) : (
@@ -118,28 +118,22 @@ const TransactionList: React.FC<TransactionListProps> = ({
             {filteredTransactions.map((transaction) => (
               <tr key={transaction.id}>
                 <td data-label="Date">
-                  {moment(transaction.date).format("DD/MM/YYYY")}
+                  {moment(transaction.date).format("D MMM YYYY")}
                 </td>
                 <td data-label="Title">{transaction.title}</td>
                 <td data-label="Status">
-                  {status === "all" ? (
-                    <span
-                      className={`status-badge ${
-                        transaction.status === "pending"
-                          ? "status-pending"
-                          : transaction.status === "completed"
-                          ? "status-completed"
-                          : "status-later"
-                      }`}
-                      style={{ textTransform: "capitalize" }}
-                    >
-                      {transaction.status}
-                    </span>
-                  ) : (
-                    <span style={{ textTransform: "capitalize" }}>
-                      {transaction.status}
-                    </span>
-                  )}
+                  <span
+                    className={`status-badge ${
+                      transaction.status === "pending"
+                        ? "status-pending"
+                        : transaction.status === "completed"
+                        ? "status-completed"
+                        : "status-later"
+                    }`}
+                    style={{ textTransform: "capitalize" }}
+                  >
+                    {transaction.status}
+                  </span>
                 </td>
 
                 {transaction.status !== "completed" && (
@@ -324,9 +318,6 @@ const TransactionList: React.FC<TransactionListProps> = ({
           <Button variant="secondary" onClick={handleClose}>
             Close
           </Button>
-          {/* <Button variant="primary" onClick={handleClose}>
-            Save Changes
-          </Button> */}
         </Modal.Footer>
       </Modal>
     </div>

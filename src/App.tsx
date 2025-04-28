@@ -182,40 +182,74 @@ const App: React.FC = () => {
     },
     [activeTab]
   );
-
   useEffect(() => {
-    const path = location.pathname.split("/")[1] as TabNames;
+    const pathname = location.pathname;
 
-    if (location.pathname.startsWith("/transaction-form")) {
-      setShowTabs(false);
-      setIsInFormMode(true);
-    } else {
-      setShowTabs(true);
-      setIsInFormMode(false);
+    const path = pathname.split("/")[1]; // Get the first part after '/'
+    const validTabs: TabNames[] = ["all", "pending", "completed", "later"];
+
+    const isFormPage =
+      pathname.startsWith("/transaction-form") ||
+      pathname.startsWith("/bulkInsert");
+
+    setShowTabs(!isFormPage);
+    setIsInFormMode(isFormPage);
+    if (isFormPage && showSearch) {
+      setShowSearch(false);
     }
 
-    const validTab: TabNames = [
-      "all",
-      "pending",
-      "completed",
-      "later",
-    ].includes(path)
-      ? path
+    const selectedTab: TabNames = validTabs.includes(path as TabNames)
+      ? (path as TabNames)
       : "pending";
 
-    if (validTab !== activeTab) {
-      setActiveTab(validTab);
-      updatePagination(validTab, { currentPage: 1 });
+    if (selectedTab !== activeTab) {
+      setActiveTab(selectedTab);
+      updatePagination(selectedTab, { currentPage: 1 });
     }
 
-    if (pagination[validTab]?.currentPage !== undefined) {
-      fetchTransactions(
-        validTab,
-        pagination[validTab].currentPage,
-        searchQuery
-      );
+    // Fetch transactions only if there's pagination data
+    const currentPage = pagination[selectedTab]?.currentPage;
+    if (currentPage !== undefined) {
+      fetchTransactions(selectedTab, currentPage, searchQuery);
     }
   }, [location, searchQuery]);
+
+  // useEffect(() => {
+  //   const path = location.pathname.split("/")[1] as TabNames;
+
+  //   if (
+  //     location.pathname.startsWith("/transaction-form") ||
+  //     location.pathname.startsWith("/bulkInsert")
+  //   ) {
+  //     setShowTabs(false);
+  //     setIsInFormMode(true);
+  //   } else {
+  //     setShowTabs(true);
+  //     setIsInFormMode(false);
+  //   }
+
+  //   const validTab: TabNames = [
+  //     "all",
+  //     "pending",
+  //     "completed",
+  //     "later",
+  //   ].includes(path)
+  //     ? path
+  //     : "pending";
+
+  //   if (validTab !== activeTab) {
+  //     setActiveTab(validTab);
+  //     updatePagination(validTab, { currentPage: 1 });
+  //   }
+
+  //   if (pagination[validTab]?.currentPage !== undefined) {
+  //     fetchTransactions(
+  //       validTab,
+  //       pagination[validTab].currentPage,
+  //       searchQuery
+  //     );
+  //   }
+  // }, [location, searchQuery]);
 
   const handleLater = async (id: string) => {
     setShowTabs(false);
@@ -327,10 +361,20 @@ const App: React.FC = () => {
 
   return (
     <div>
-      <Navbar onSearch={() => setShowSearch(true)} />
+      <Navbar
+        onSearch={() => {
+          const isFormPage =
+            location.pathname.startsWith("/transaction-form") ||
+            location.pathname.startsWith("/bulkInsert");
+
+          if (!isFormPage) {
+            setShowSearch(true);
+          }
+        }}
+      />
 
       <ToastContainer />
-      {showSearch && (
+      {showSearch && !isInFormMode && (
         <div>
           <TransactionFilter
             clearSearch={clearSearch}
@@ -346,7 +390,7 @@ const App: React.FC = () => {
       )}
 
       {!isInFormMode && showTabs && (
-        <div className="container nav nav-tabs my-3 d-flex gap-2 text-end align-items-center justify-content-between flex-wrap p-3">
+        <div className="container nav nav-tabs  d-flex gap-2 text-end align-items-center justify-content-between flex-wrap ">
           <div className="d-flex flex-wrap text-end align-items-center">
             {(["all", "pending", "completed", "later"] as TabNames[]).map(
               (tab) => (
@@ -377,7 +421,7 @@ const App: React.FC = () => {
             />
           }
         />
-        <Route path="/" element={<Navigate to="/pending" />} />
+        <Route path="/" element={<Navigate to="/all" />} />
 
         <Route
           path="/bulkInsert"
@@ -409,7 +453,7 @@ const App: React.FC = () => {
               onSuccess={() => {
                 setShowTabs(true);
                 setIsInFormMode(false);
-                navigate("/pending");
+                navigate("/all");
               }}
               setShowTabs={setShowTabs}
               setIsInFormMode={setIsInFormMode}
@@ -434,7 +478,7 @@ const App: React.FC = () => {
               onSuccess={() => {
                 setShowTabs(true);
                 setIsInFormMode(false);
-                navigate("/pending");
+                navigate("/all");
               }}
               setShowTabs={setShowTabs}
               setIsInFormMode={setIsInFormMode}

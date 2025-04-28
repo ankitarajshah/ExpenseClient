@@ -8,7 +8,7 @@ interface NavbarProps {
 
 const Navbar: React.FC<NavbarProps> = ({ onSearch }) => {
   return (
-    <nav className="navbar navbar-expand-lg navbar-light bg-light sticky-top">
+    <nav className="navbar navbar-expand-lg navbar-light bg-light sticky-top ">
       <div className="container-fluid">
         {/* Brand Logo */}
         <NavLink to="/all" className="navbar-brand">
@@ -29,14 +29,14 @@ const Navbar: React.FC<NavbarProps> = ({ onSearch }) => {
         </button> */}
 
         {/* Navbar Links */}
-        <div className="collapse navbar-collapse" id="navbarNav">
-          <ul className="navbar-nav ms-auto">
-            <li className="nav-item">
-              <NavLink to="/all" className="btn btn-primary me-2">
+        <div className="" id="navbarNav">
+          <ul className="d-flex flex-wrap gap-2 p-0 align-items-center w-100">
+            <li className="nav-item list-unstyled">
+              <NavLink to="/all" className="btn btn-primary">
                 All Transactions
               </NavLink>
             </li>
-            <li className="nav-item">
+            <li className="nav-item list-unstyled">
               <DropdownButton
                 id="dropdown-basic-button"
                 title="Add"
@@ -51,19 +51,20 @@ const Navbar: React.FC<NavbarProps> = ({ onSearch }) => {
                 </Dropdown.Item>
               </DropdownButton>
             </li>
-            <li>{/* <ThemeToggle /> */}</li>
+            <li className="list-unstyled">{/* <ThemeToggle /> */}</li>
+            <li className="list-unstyled">
+              {/* Search Button */}
+              <button
+                className="btn btn-outline-primary"
+                onClick={onSearch}
+                aria-label="Search transactions"
+                title="Search Transactions"
+              >
+                <i className="fa fa-search" aria-hidden="true"></i>
+              </button>
+            </li>
           </ul>
         </div>
-
-        {/* Search Button */}
-        <button
-          className="btn btn-outline-primary ms-2"
-          onClick={onSearch}
-          aria-label="Search transactions"
-          title="Search Transactions"
-        >
-          <i className="fa fa-search" aria-hidden="true"></i>
-        </button>
       </div>
     </nav>
   );

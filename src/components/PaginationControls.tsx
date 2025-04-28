@@ -1,67 +1,3 @@
-// import React from "react";
-// import { Button } from "react-bootstrap";
-
-// interface PaginationControlsProps {
-//   totalItems: number;
-//   currentPage: number;
-//   limit: number;
-//   onPageChange: (page: number) => void;
-// }
-
-// const PaginationControls: React.FC<PaginationControlsProps> = ({
-//   totalItems,
-//   currentPage,
-//   limit,
-//   onPageChange,
-// }) => {
-//   const totalPages = Math.max(1, Math.ceil(totalItems / limit));
-
-//   const handlePreviousPage = () => {
-//     if (currentPage > 1) {
-//       onPageChange(currentPage - 1);
-//     }
-//   };
-
-//   const handleNextPage = () => {
-//     if (currentPage < totalPages) {
-//       onPageChange(currentPage + 1);
-//     }
-//   };
-
-//   return totalItems > 0 ? (
-//     <nav aria-label="Pagination navigation">
-//       <div className="d-flex justify-content-end mt-4 align-items-center">
-//         {/* Hide Previous button if on first page */}
-//         {currentPage > 1 && (
-//           <Button
-//             variant="primary"
-//             onClick={handlePreviousPage}
-//             aria-label="Previous page"
-//           >
-//             Previous
-//           </Button>
-//         )}
-
-//         <span className="mx-3 no-of-page">
-//           Page {currentPage} of {totalPages}
-//         </span>
-
-//         {/* Hide Next button if on last page */}
-//         {currentPage < totalPages && (
-//           <Button
-//             variant="primary"
-//             onClick={handleNextPage}
-//             aria-label="Next page"
-//           >
-//             Next
-//           </Button>
-//         )}
-//       </div>
-//     </nav>
-//   ) : null; // Hide pagination if no items
-// };
-
-// export default PaginationControls;
 import React from "react";
 import Pagination from "react-bootstrap/Pagination";
 
@@ -86,6 +22,21 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
     }
   };
 
+  // Set a range for visible pages
+  const pageRange = 3;
+  let startPage = Math.max(currentPage - pageRange, 1);
+  let endPage = Math.min(currentPage + pageRange, totalPages);
+
+  // If we're close to the beginning, adjust the range to show more pages at the end
+  if (currentPage <= pageRange) {
+    endPage = Math.min(pageRange * 2, totalPages);
+  }
+
+  // If we're close to the end, adjust the range to show more pages at the start
+  if (currentPage >= totalPages - pageRange) {
+    startPage = Math.max(totalPages - pageRange * 2, 1);
+  }
+
   return (
     <Pagination>
       <Pagination.First onClick={() => handlePageChange(1)} />
@@ -93,8 +44,15 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
         onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
       />
 
-      {/* Display page items based on the total pages */}
-      {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+      {/* Render pages dynamically based on the current page and total pages */}
+      {startPage > 1 && (
+        <>
+          <Pagination.Item onClick={() => handlePageChange(1)}>1</Pagination.Item>
+          <Pagination.Ellipsis />
+        </>
+      )}
+
+      {Array.from({ length: endPage - startPage + 1 }, (_, index) => startPage + index).map(
         (page) => (
           <Pagination.Item
             key={page}
@@ -106,10 +64,15 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
         )
       )}
 
-      <Pagination.Ellipsis />
-      <Pagination.Item onClick={() => handlePageChange(totalPages)}>
-        {totalPages}
-      </Pagination.Item>
+      {endPage < totalPages && (
+        <>
+          <Pagination.Ellipsis />
+          {/* Ensure that the last page is only shown once */}
+          <Pagination.Item onClick={() => handlePageChange(totalPages)}>
+            {totalPages}
+          </Pagination.Item>
+        </>
+      )}
 
       <Pagination.Next
         onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}

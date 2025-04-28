@@ -170,6 +170,9 @@ button.btn.btn-info {
   text-align: center;
   padding: 10px 0;
   font-size: 14px;
+  margin-right: 5px;
+  background-color: #fff; /* default background */
+  transition: background-color 0.3s ease;
 }
 
 .nav-tabs .nav-link:hover {
@@ -179,8 +182,11 @@ button.btn.btn-info {
 
 .nav-tabs .nav-link.active {
   border: none;
-  color: #5b6ac0 !important;
-  background-color: #e9ecff !important;
+  font-weight: 600;
+  color: white !important;
+
+  background: linear-gradient(135deg, #5b6ac0, #7886e0) !important;
+  box-shadow: 0 4px 12px rgba(91, 106, 192, 0.3);
 }
 
 .transaction-table td {
@@ -308,24 +314,24 @@ table td {
 }
 
 .status-badge {
-  padding: 5px 10px;
+  padding: 5px;
   border-radius: 12px;
   font-weight: 400;
   text-transform: capitalize;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
 }
 
 .status-pending {
-  background-color: #f5b83f;
-  color: #000;
+  background-color: #f5c76c;
+  color: #ffffff;
 }
 
 .status-completed {
-  background-color: #86eb9d;
-  color: #000;
+  background-color: #75f55b;
+  color: #ffffff;
 }
 
 .status-later {
-  background-color: #3e98f19f;
-  color: #000;
+  background-color: #0b7ef19f;
+  color: #ffffff;
 }

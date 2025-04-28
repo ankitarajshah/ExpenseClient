@@ -114,6 +114,9 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
 
   const handleParentCategorySelection = (selected: any) => {
     const selectedId = selected?.value || null;
+    // if (!selectedId) {
+    //   toast.error("Category is required");
+    // }
     setParentCategory(selectedId);
     setSubCategory(null);
   };
@@ -122,12 +125,10 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     const selectedId = selected?.value || null;
     setSubCategory(selectedId);
     if (!selectedId) {
-      toast.error("Please select a valid subcategory.");
-    } else {
-      if (selectedId) {
-        onSelectCategory(selectedId);
-      }
+      toast.error("Subcategory is required.");
+      return;
     }
+    onSelectCategory(selectedId);
   };
 
   const parentCategoryOptions = [
@@ -155,13 +156,14 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
         <CreatableSelect
           isClearable
           value={
-            parentCategory
+            parentCategory &&
+            parentCategoryOptions.find((opt) => opt.value === parentCategory)
               ? {
                   label: categories.find((cat) => cat.id === parentCategory)
                     ?.name,
                   value: parentCategory,
                 }
-              : { label: "Select or create a parent category", value: "" }
+              : null
           }
           options={parentCategoryOptions}
           onChange={handleParentCategorySelection}
@@ -175,7 +177,8 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
         <CreatableSelect
           isClearable
           value={
-            subCategory
+            subCategory &&
+            subCategoryOptions.find((opt) => opt.value === subCategory)
               ? {
                   label: categories.find((cat) => cat.id === subCategory)?.name,
                   value: subCategory,

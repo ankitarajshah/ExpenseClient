@@ -277,7 +277,7 @@ const BulkInsertForm: React.FC<BulkInsertFormProps> = ({
   };
 
   return (
-    <div className="container">
+    <div className="container mt-4">
       <div className="row justify-content-center">
         <div className="col-md-8 col-lg-6">
           <Form onSubmit={handleBulkInsert} className="p-md-2 p-0">
@@ -294,7 +294,7 @@ const BulkInsertForm: React.FC<BulkInsertFormProps> = ({
                       placeholder="Select date"
                       size="sm"
                       min={"2000-01-01"}
-                      max={"2100-01-01"}
+                      max={new Date().toISOString().split("T")[0]}
                       value={formData.date}
                       onChange={handleChange}
                     />
