@@ -1,5 +1,13 @@
 import React from "react";
-import Pagination from "react-bootstrap/Pagination";
+import {
+  ChevronsLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsRight,
+  MoreHorizontal,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { cn } from "lib/utils";
 
 interface PaginationControlsProps {
   totalItems: number;
@@ -37,48 +45,103 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
     startPage = Math.max(totalPages - pageRange * 2, 1);
   }
 
-  return (
-    <Pagination>
-      <Pagination.First onClick={() => handlePageChange(1)} />
-      <Pagination.Prev
-        onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
-      />
+  const navButtonClass = "h-9 w-9";
 
-      {/* Render pages dynamically based on the current page and total pages */}
+  return (
+    <nav
+      aria-label="Transaction list pagination"
+      className="flex items-center gap-1"
+    >
+      <Button
+        variant="outline"
+        size="icon"
+        className={navButtonClass}
+        onClick={() => handlePageChange(1)}
+        aria-label="Go to first page"
+        disabled={currentPage === 1}
+      >
+        <ChevronsLeft className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className={navButtonClass}
+        onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
+        aria-label="Go to previous page"
+        disabled={currentPage === 1}
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </Button>
+
       {startPage > 1 && (
         <>
-          <Pagination.Item onClick={() => handlePageChange(1)}>1</Pagination.Item>
-          <Pagination.Ellipsis />
+          <Button
+            variant="outline"
+            size="icon"
+            className={navButtonClass}
+            onClick={() => handlePageChange(1)}
+          >
+            1
+          </Button>
+          <span className="flex h-9 w-9 items-center justify-center text-muted">
+            <MoreHorizontal className="h-4 w-4" />
+          </span>
         </>
       )}
 
-      {Array.from({ length: endPage - startPage + 1 }, (_, index) => startPage + index).map(
-        (page) => (
-          <Pagination.Item
-            key={page}
-            active={page === currentPage}
-            onClick={() => handlePageChange(page)}
-          >
-            {page}
-          </Pagination.Item>
-        )
-      )}
+      {Array.from(
+        { length: endPage - startPage + 1 },
+        (_, index) => startPage + index
+      ).map((page) => (
+        <Button
+          key={page}
+          variant={page === currentPage ? "default" : "outline"}
+          size="icon"
+          className={cn(navButtonClass)}
+          onClick={() => handlePageChange(page)}
+          aria-current={page === currentPage ? "page" : undefined}
+        >
+          {page}
+        </Button>
+      ))}
 
       {endPage < totalPages && (
         <>
-          <Pagination.Ellipsis />
-          {/* Ensure that the last page is only shown once */}
-          <Pagination.Item onClick={() => handlePageChange(totalPages)}>
+          <span className="flex h-9 w-9 items-center justify-center text-muted">
+            <MoreHorizontal className="h-4 w-4" />
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            className={navButtonClass}
+            onClick={() => handlePageChange(totalPages)}
+          >
             {totalPages}
-          </Pagination.Item>
+          </Button>
         </>
       )}
 
-      <Pagination.Next
+      <Button
+        variant="outline"
+        size="icon"
+        className={navButtonClass}
         onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
-      />
-      <Pagination.Last onClick={() => handlePageChange(totalPages)} />
-    </Pagination>
+        aria-label="Go to next page"
+        disabled={currentPage === totalPages}
+      >
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className={navButtonClass}
+        onClick={() => handlePageChange(totalPages)}
+        aria-label="Go to last page"
+        disabled={currentPage === totalPages}
+      >
+        <ChevronsRight className="h-4 w-4" />
+      </Button>
+    </nav>
   );
 };
 

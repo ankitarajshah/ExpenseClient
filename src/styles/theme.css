@@ -1,0 +1,493 @@
+/* ==========================================================================
+   Design tokens
+   A single source of truth for color, spacing, radius, shadow and type
+   used across the app. `.dark-theme` (toggled on <body> by ThemeContext)
+   overrides the same variable names so every component that consumes them
+   gets a correct dark appearance for free.
+   ========================================================================== */
+
+:root {
+  /* Brand */
+  --color-primary: #4d5dba;
+  --color-primary-hover: #3f4fae;
+  --color-primary-light: #eef0fd;
+  --color-accent: #7886e0;
+
+  /* Surfaces */
+  --color-bg: #f5f6fb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f2f4f8;
+  --color-surface-hover: #eef0fb;
+  --color-border: #e2e5ec;
+  --color-border-strong: #cfd3e0;
+
+  /* Text */
+  --color-text: #1f2430;
+  --color-text-muted: #6b7280;
+  --color-text-on-primary: #ffffff;
+
+  /* Status */
+  --color-success: #1f9d55;
+  --color-success-bg: #e3f7ea;
+  --color-warning: #b8790b;
+  --color-warning-bg: #fdf1dc;
+  --color-danger: #d33f3f;
+  --color-danger-bg: #fceaea;
+  --color-info: #0b7ef1;
+  --color-info-bg: #e4f2fe;
+
+  /* Backward-compatible aliases (older CSS referenced these names) */
+  --bg-color: var(--color-bg);
+  --text-color: var(--color-text);
+  --navbar-bg: var(--color-surface);
+  --btn-primary-color: var(--color-primary);
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Shadow */
+  --shadow-sm: 0 1px 3px rgba(20, 24, 40, 0.06);
+  --shadow-md: 0 4px 16px rgba(20, 24, 40, 0.08);
+  --shadow-lg: 0 10px 30px rgba(20, 24, 40, 0.12);
+
+  /* Type */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-base: 0.9375rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+
+  --transition-base: 0.2s ease;
+  color-scheme: light;
+}
+
+.dark-theme {
+  --color-primary: #7886e0;
+  --color-primary-hover: #8f9ae6;
+  --color-primary-light: #262b45;
+  --color-accent: #97a2ea;
+
+  --color-bg: #10121a;
+  --color-surface: #1a1d29;
+  --color-surface-alt: #232735;
+  --color-surface-hover: #2a2f42;
+  --color-border: #2e3244;
+  --color-border-strong: #3b4056;
+
+  --color-text: #e9eaf2;
+  --color-text-muted: #9aa0b4;
+  --color-text-on-primary: #ffffff;
+
+  --color-success: #4ade80;
+  --color-success-bg: #143423;
+  --color-warning: #fbbf24;
+  --color-warning-bg: #3a2c0d;
+  --color-danger: #f87171;
+  --color-danger-bg: #3a1a1a;
+  --color-info: #60a5fa;
+  --color-info-bg: #122943;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  transition: background-color var(--transition-base),
+    color var(--transition-base);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.text-muted-app {
+  color: var(--color-text-muted) !important;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+.app-shell {
+  min-height: 100vh;
+  background-color: var(--color-bg);
+}
+
+/* Reusable elevated panel used for the list container and other surfaces */
+.surface-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5);
+  transition: background-color var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.required-asterisk {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+
+.empty-state-icon {
+  font-size: 2.5rem;
+  color: var(--color-primary);
+  opacity: 0.55;
+}
+
+/* ==========================================================================
+   Bootstrap component overrides so they follow the theme in both modes
+   ========================================================================== */
+
+.btn-primary {
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+  color: var(--color-text-on-primary) !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--color-primary-hover) !important;
+  border-color: var(--color-primary-hover) !important;
+}
+
+.btn-outline-primary {
+  color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus {
+  background-color: var(--color-primary) !important;
+  color: var(--color-text-on-primary) !important;
+}
+
+.btn-outline-secondary {
+  color: var(--color-text-muted) !important;
+  border-color: var(--color-border-strong) !important;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus {
+  background-color: var(--color-surface-alt) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border-strong) !important;
+}
+
+.btn {
+  border-radius: var(--radius-md);
+  font-weight: 500;
+}
+
+/* Forms */
+.form-control,
+.form-select {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.form-control::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 0.2rem var(--color-primary-light);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-muted);
+}
+
+.form-label {
+  color: var(--color-text);
+  font-weight: 500;
+  font-size: var(--font-size-sm);
+}
+
+/* Tables */
+.table {
+  color: var(--color-text);
+  --bs-table-bg: transparent;
+}
+
+.table > :not(caption) > * > * {
+  border-bottom-color: var(--color-border);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text);
+  box-shadow: none;
+}
+
+.table tbody tr {
+  transition: background-color var(--transition-base);
+}
+
+.table tbody tr:hover > * {
+  background-color: var(--color-surface-hover) !important;
+}
+
+/* Cards, Modals, Dropdowns, Alerts */
+.card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.modal-content {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--color-border);
+}
+
+.btn-close {
+  filter: none;
+}
+
+.dark-theme .btn-close {
+  filter: invert(1) grayscale(100%) brightness(1.6);
+}
+
+.dropdown-menu {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-md);
+}
+
+.dropdown-item {
+  color: var(--color-text);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+.alert-info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+  border-color: transparent;
+}
+
+.alert-danger {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: transparent;
+}
+
+.alert {
+  border-radius: var(--radius-md);
+}
+
+/* Pagination */
+.pagination .page-link {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  border-color: var(--color-border);
+}
+
+.pagination .page-item.active .page-link {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.pagination .page-link:hover {
+  background-color: var(--color-surface-alt);
+  color: var(--color-primary-hover);
+}
+
+.pagination-modern {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.pagination-modern .page-item .page-link {
+  border-radius: var(--radius-sm);
+  margin: 0 2px;
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+}
+
+.pagination-modern .page-item.disabled .page-link {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+}
+
+/* react-select — components are given classNamePrefix="rs" so we can
+   theme them reliably instead of fighting emotion's generated class names. */
+.rs__control {
+  background-color: var(--color-surface) !important;
+  border-color: var(--color-border-strong) !important;
+  min-height: 38px;
+  border-radius: var(--radius-sm) !important;
+}
+
+.rs__control--is-focused {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 0.2rem var(--color-primary-light) !important;
+}
+
+.rs__menu {
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  box-shadow: var(--shadow-md) !important;
+  z-index: 20;
+}
+
+.rs__option {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text) !important;
+}
+
+.rs__option--is-focused {
+  background-color: var(--color-surface-alt) !important;
+}
+
+.rs__option--is-selected {
+  background-color: var(--color-primary) !important;
+  color: var(--color-text-on-primary) !important;
+}
+
+.rs__single-value,
+.rs__input-container {
+  color: var(--color-text) !important;
+}
+
+.rs__placeholder {
+  color: var(--color-text-muted) !important;
+}
+
+.rs__indicator-separator {
+  background-color: var(--color-border-strong) !important;
+}
+
+.rs__dropdown-indicator,
+.rs__clear-indicator {
+  color: var(--color-text-muted) !important;
+}
+
+.rs__multi-value {
+  background-color: var(--color-primary-light) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.rs__multi-value__label {
+  color: var(--color-text) !important;
+}
+
+.rs__menu-list {
+  background-color: var(--color-surface) !important;
+}
+
+/* react-datepicker */
+.dark-theme .react-datepicker {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.dark-theme .react-datepicker__header {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-border);
+}
+
+.dark-theme .react-datepicker__current-month,
+.dark-theme .react-datepicker__day,
+.dark-theme .react-datepicker__day-name {
+  color: var(--color-text);
+}
+
+.dark-theme .react-datepicker__day:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.dark-theme .react-datepicker__day--selected {
+  background-color: var(--color-primary);
+}
+
+/* Nav bar */
+.app-navbar {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  transition: background-color var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.app-navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+  color: var(--color-primary) !important;
+}
+
+.app-navbar .navbar-toggler {
+  border-color: var(--color-border-strong);
+}
+
+.app-navbar .navbar-toggler-icon {
+  filter: none;
+}
+
+.dark-theme .app-navbar .navbar-toggler-icon {
+  filter: invert(1) grayscale(100%) brightness(1.8);
+}
+
+.theme-toggle-btn {
+  white-space: nowrap;
+}
+
+/* Toastify theme is switched via the `theme` prop on <ToastContainer />,
+   this just tightens spacing/radius so toasts match the rest of the UI. */
+.Toastify__toast {
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+}

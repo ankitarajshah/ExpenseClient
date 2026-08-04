@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Bootstrap 5 ships utility classes with the exact same names as some of ours,
+ * using `!important` with Bootstrap's own colors/values — so they silently
+ * win over our non-important Tailwind utilities wherever both exist. This is
+ * a targeted fix for ONLY the classes confirmed (via computed-style
+ * inspection) to have a genuinely different value between the two, not a
+ * blanket `important: true` — that also caught spacing/layout utilities
+ * (mt-4, p-3, gap-4, etc.) where Bootstrap's scale is intentionally still
+ * relied on in places, and remapping those to our --space-* scale silently
+ * shrank spacing app-wide. See tailwind.config.js for the fuller writeup.
+ */
+.bg-primary { background-color: var(--color-primary) !important; }
+.bg-danger { background-color: var(--color-danger) !important; }
+.border-primary { border-color: var(--color-primary) !important; }
+.border-danger { border-color: var(--color-danger) !important; }
+.text-primary { color: var(--color-primary) !important; }
+.text-danger { color: var(--color-danger) !important; }
+.text-success { color: var(--color-success) !important; }
+.text-info { color: var(--color-info) !important; }
+.text-warning { color: var(--color-warning) !important; }
+.text-muted { color: var(--color-text-muted) !important; }
+.rounded-pill { border-radius: var(--radius-pill) !important; }
+.shadow-sm { box-shadow: var(--shadow-sm) !important; }
+.shadow-lg { box-shadow: var(--shadow-lg) !important; }

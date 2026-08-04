@@ -12,9 +12,9 @@ interface Category {
 }
 
 interface CategoryManagerProps {
-  onSelectCategory: (selectedCategoryId: string) => void;
+  onSelectCategory: (selectedCategoryId: string | null) => void;
   transactionId?: string;
-  categoryId?: string;
+  categoryId?: string | null;
 }
 
 const CategoryManager: React.FC<CategoryManagerProps> = ({
@@ -27,6 +27,11 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
   const [subCategory, setSubCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Fetch the full category list once on mount. The list itself doesn't
+  // depend on `categoryId` (fetchCategories() always returns everything), so
+  // there's no need to refetch every time the user picks a category/subcategory
+  // (which changes `categoryId` via the parent's state) — doing so was causing
+  // an unnecessary network request on every pick with no ordering guarantee.
   useEffect(() => {
     const fetchAndSetCategories = async () => {
       try {
@@ -34,22 +39,30 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
 
         const categoriesWithLevels = calculateCategoryLevels(data);
         setCategories(categoriesWithLevels);
-        if (categoryId) {
-          const selectedCategory = categoriesWithLevels.find(
-            (cat) => cat.id === categoryId
-          );
-          if (selectedCategory) {
-            setParentCategory(selectedCategory.parentId);
-            setSubCategory(categoryId);
-          }
-        }
       } catch (error) {
         console.error("Error fetching categories:", error);
       }
     };
 
     fetchAndSetCategories();
-  }, [categoryId]);
+  }, []);
+
+  // Once the categories are loaded, sync the parent/sub category selection
+  // from the `categoryId` prop (e.g. hydrating the form when editing an
+  // existing transaction, whose categoryId may only become available after
+  // this component has already mounted). This is a pure local-state sync —
+  // no network call — so it's safe to re-run whenever `categoryId` changes.
+  useEffect(() => {
+    if (!categoryId || categories.length === 0) {
+      return;
+    }
+
+    const selectedCategory = categories.find((cat) => cat.id === categoryId);
+    if (selectedCategory) {
+      setParentCategory(selectedCategory.parentId);
+      setSubCategory(categoryId);
+    }
+  }, [categoryId, categories]);
 
   const calculateCategoryLevels = (categories: Category[]): Category[] => {
     const map = new Map<string, Category>();
@@ -119,6 +132,9 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     // }
     setParentCategory(selectedId);
     setSubCategory(null);
+    // Clearing the parent category also clears any previously selected
+    // subcategory, so the parent form's categoryId must be cleared too.
+    onSelectCategory(null);
   };
 
   const handleCategorySelection = (selected: any) => {
@@ -126,6 +142,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     setSubCategory(selectedId);
     if (!selectedId) {
       toast.error("Subcategory is required.");
+      onSelectCategory(null);
       return;
     }
     onSelectCategory(selectedId);
@@ -151,9 +168,15 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     : [];
 
   return (
-    <div className="row">
-      <div className="col-md-6 col-sm-12">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div>
+        <label htmlFor="parent-category-select" className="sr-only">
+          Parent category
+        </label>
         <CreatableSelect
+          inputId="parent-category-select"
+          classNamePrefix="rs"
+          aria-label="Select or create a parent category"
           isClearable
           value={
             parentCategory &&
@@ -173,8 +196,14 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
         />
       </div>
 
-      <div className="col-md-6 col-sm-12">
+      <div>
+        <label htmlFor="sub-category-select" className="sr-only">
+          Subcategory
+        </label>
         <CreatableSelect
+          inputId="sub-category-select"
+          classNamePrefix="rs"
+          aria-label="Select or create a subcategory"
           isClearable
           value={
             subCategory &&

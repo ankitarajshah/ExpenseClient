@@ -14,6 +14,8 @@ interface DateRangePickerProps {
   isClearable?: boolean;
 }
 
+let rangePickerIdCounter = 0;
+
 const CustomDateRangePicker: React.FC<DateRangePickerProps> = ({
   label,
   startDate,
@@ -25,6 +27,11 @@ const CustomDateRangePicker: React.FC<DateRangePickerProps> = ({
   placeholder = "Select date range",
   isClearable = true,
 }) => {
+  const inputId = React.useMemo(
+    () => `custom-date-range-picker-${rangePickerIdCounter++}`,
+    []
+  );
+
   const handlePresetSelect = (years: number) => {
     const today = new Date();
     const pastDate = new Date();
@@ -33,9 +40,14 @@ const CustomDateRangePicker: React.FC<DateRangePickerProps> = ({
   };
 
   return (
-    <div className="date-picker-container">
-      {label && <label>{label}</label>}
+    <div className="date-picker-container dueDateContainer">
+      {label && (
+        <label htmlFor={inputId} className="label">
+          {label}
+        </label>
+      )}
       <DatePicker
+        id={inputId}
         selected={startDate}
         onChange={(update) => onChange(update as [Date | null, Date | null])}
         startDate={startDate}
@@ -46,11 +58,30 @@ const CustomDateRangePicker: React.FC<DateRangePickerProps> = ({
         maxDate={maxDate}
         placeholderText={placeholder}
         isClearable={isClearable}
+        className="form-control"
       />
-      <div style={{ marginTop: "10px" }}>
-        <button onClick={() => handlePresetSelect(1)}>1 Year</button>
-        <button onClick={() => handlePresetSelect(2)}>2 Years</button>
-        <button onClick={() => handlePresetSelect(3)}>3 Years</button>
+      <div className="d-flex gap-2 mt-2">
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm"
+          onClick={() => handlePresetSelect(1)}
+        >
+          1 Year
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm"
+          onClick={() => handlePresetSelect(2)}
+        >
+          2 Years
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm"
+          onClick={() => handlePresetSelect(3)}
+        >
+          3 Years
+        </button>
       </div>
     </div>
   );

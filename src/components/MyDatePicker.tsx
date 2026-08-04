@@ -15,6 +15,8 @@ interface DatePickerProps {
   showMonthDropdown?: boolean;
 }
 
+let datePickerIdCounter = 0;
+
 const CustomDatePicker: React.FC<DatePickerProps> = ({
   label,
   selectedDate,
@@ -27,10 +29,20 @@ const CustomDatePicker: React.FC<DatePickerProps> = ({
   showYearDropdown = true,
   showMonthDropdown = false,
 }) => {
+  const inputId = React.useMemo(
+    () => `custom-date-picker-${datePickerIdCounter++}`,
+    []
+  );
+
   return (
-    <div>
-      {label && <label>{label}</label>}
+    <div className="dueDateContainer">
+      {label && (
+        <label htmlFor={inputId} className="label">
+          {label}
+        </label>
+      )}
       <DatePicker
+        id={inputId}
         selected={selectedDate}
         onChange={onChange}
         dateFormat={dateFormat}
@@ -41,6 +53,7 @@ const CustomDatePicker: React.FC<DatePickerProps> = ({
         showYearDropdown={showYearDropdown}
         showMonthDropdown={showMonthDropdown}
         scrollableYearDropdown
+        className="form-control"
       />
     </div>
   );

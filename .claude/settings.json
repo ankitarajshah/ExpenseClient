@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npx tailwindcss *)",
+      "Bash(git rm *)",
+      "Bash(kill 65140 65147)",
+      "Bash(mysql -uroot -padmin@123 mern_expense_manager -e \"DESCRIBE Transactions;\")",
+      "Bash(mysql -uroot -padmin@123 mern_expense_manager -e \"DESCRIBE Accounts;\")",
+      "Bash(mysql -uroot -padmin@123 mern_expense_manager -e \"SELECT COUNT\\(*\\) AS null_names FROM Accounts WHERE name IS NULL;\")",
+      "Bash(mysql -uroot -padmin@123 mern_expense_manager -e \"SHOW CREATE TABLE Transactions\\\\G\")",
+      "Bash(curl -s http://localhost:8010/health -w \"\\\\n%{http_code}\\\\n\")"
+    ]
+  }
+}

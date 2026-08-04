@@ -2,10 +2,25 @@ import axios from "axios";
 import React, { useState, useEffect } from "react";
 import Select from "react-select";
 import { SingleValue } from "react-select";
+import { Search, Plus, Trash2, AlertTriangle } from "lucide-react";
+import { Card } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { API_CATEGORIES_URL } from "../services/api";
 
 type OptionType = {
   label: string;
   value: string;
+};
+
+// Formats a Date using its local calendar-date parts (YYYY-MM-DD), as
+// opposed to `toISOString()` which converts through UTC first and can shift
+// the date by a day depending on the user's timezone offset.
+const toLocalDateString = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 };
 const INITIAL_PAGINATION = {
   currentPage: 1,
@@ -49,8 +64,9 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     },
   ]);
   const [selectedDateValue, setSelectedDateValue] = useState<string | null>(
-    null
+    "3yr"
   );
+
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
 
@@ -58,7 +74,7 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     const fetchCategoriesAndSubcategories = async () => {
       try {
         const categoryResponse = await axios.get(
-          "http://localhost:8000/api/categories/fetch"
+          `${API_CATEGORIES_URL}/fetch`
         );
         setCategories(categoryResponse.data);
       } catch (error) {
@@ -173,138 +189,6 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     setFilters(updatedFilters);
   };
 
-  // const handleSearch = async () => {
-  //   setError(null);
-
-  //   if (filters.some((filter) => !filter.value)) {
-  //     setError("Please fill in all filter values.");
-  //     return;
-  //   }
-
-  //   const sanitizedFilters = filters.map((filter) => ({
-  //     ...filter,
-  //     value: filter.value.replace(/['";]/g, ""),
-  //   }));
-
-  //   // Prepare the date filter logic for the query
-  //   const query = sanitizedFilters
-  //     .map((filter) => {
-  //       const fieldType = fields.find(
-  //         (field) => field.value === filter.field
-  //       )?.type;
-
-  //       let value = fieldType === "text" ? `'${filter.value}'` : filter.value;
-  //       let operator = filter.operator;
-
-  //       if (
-  //         filter.field === "category.id" ||
-  //         filter.field === "category.parentId"
-  //       ) {
-  //         operator = "=";
-  //         value = `'${filter.value}'`;
-  //       }
-
-  //       return `${filter.field} ${operator} ${value}`;
-  //     })
-  //     .join(" AND ");
-
-  //   onSearchResult(query);
-  // };
-  // const handleSearch = async () => {
-  //   setError(null);
-
-  //   // Check if all filter values are filled
-  //   if (filters.some((filter) => !filter.value)) {
-  //     setError("Please fill in all filter values.");
-  //     return;
-  //   }
-
-  //   const sanitizedFilters = filters.map((filter) => ({
-  //     ...filter,
-  //     value: filter.value.replace(/['";]/g, ""), // Sanitizing input to prevent SQL injection
-  //   }));
-
-  //   const today = new Date();
-  //   let dateFilter = "";
-
-  //   // Handle date range selection
-  //   if (selectedDateValue) {
-  //     const fromDate = new Date();
-  //     const toDate = new Date();
-
-  //     switch (selectedDateValue) {
-  //       case "1yr":
-  //         fromDate.setFullYear(today.getFullYear() - 1); // One year back
-  //         toDate.setFullYear(today.getFullYear()); // Current year
-  //         dateFilter = `transaction.date >= '${
-  //           fromDate.toISOString().split("T")[0]
-  //         }' AND transaction.date <= '${toDate.toISOString().split("T")[0]}'`;
-  //         break;
-
-  //       case "2yr":
-  //         fromDate.setFullYear(today.getFullYear() - 2); // Two years back
-  //         toDate.setFullYear(today.getFullYear()); // Current year
-  //         dateFilter = `transaction.date >= '${
-  //           fromDate.toISOString().split("T")[0]
-  //         }' AND transaction.date <= '${toDate.toISOString().split("T")[0]}'`;
-  //         break;
-
-  //       case "3yr":
-  //         fromDate.setFullYear(today.getFullYear() - 3); // Three years back
-  //         toDate.setFullYear(today.getFullYear()); // Current year
-  //         dateFilter = `transaction.date >= '${
-  //           fromDate.toISOString().split("T")[0]
-  //         }' AND transaction.date <= '${toDate.toISOString().split("T")[0]}'`;
-  //         break;
-
-  //       case "1-3yr":
-  //         fromDate.setFullYear(today.getFullYear() - 3); // From 3 years ago
-  //         toDate.setFullYear(today.getFullYear() - 1); // Up to 1 year ago
-  //         dateFilter = `transaction.date >= '${
-  //           fromDate.toISOString().split("T")[0]
-  //         }' AND transaction.date <= '${toDate.toISOString().split("T")[0]}'`;
-  //         break;
-
-  //       default:
-  //         break;
-  //     }
-  //   }
-
-  //   // Build the filter query dynamically from the selected filters
-  //   const filterQuery = sanitizedFilters
-  //     .map((filter) => {
-  //       const fieldType = fields.find(
-  //         (field) => field.value === filter.field
-  //       )?.type;
-  //       let value = fieldType === "text" ? `'${filter.value}'` : filter.value;
-  //       let operator = filter.operator;
-
-  //       if (filter.field === "transaction.title") {
-  //         // Apply LIKE operator for title field
-  //         operator = "LIKE";
-  //         value = `'${filter.value}'`;
-  //       }
-
-  //       if (filter.field === "transaction.date") {
-  //         operator = ">=";
-  //         value = `'${filter.value}'`; // Assuming the date filter value is already formatted correctly
-  //       }
-
-  //       return `${filter.field} ${operator} ${value}`;
-  //     })
-  //     .join(" AND ");
-
-  //   // Combine all dynamic filters: filterQuery and dateFilter
-  //   const fullQuery = [
-  //     filterQuery, // This contains all other dynamic filters
-  //     dateFilter, // Include date filter
-  //   ]
-  //     .filter(Boolean) // Filter out empty strings or undefined values
-  //     .join(" AND "); // Join all conditions with AND
-
-  //   // Pass the dynamic query to your search result handler
-  //   onSearchResult(fullQuery); // This will pass the dynamically generated query
-  // };
   const handleSearch = async () => {
     setError(null);
 
@@ -349,11 +233,15 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
           break;
       }
 
-      // Add the date range filter to the dateFilters array
+      // Add the date range filter to the dateFilters array.
+      // Built from local calendar date parts rather than toISOString() —
+      // converting through UTC can roll the date back a day for users in a
+      // positive UTC offset (e.g. IST), silently excluding "today" from the
+      // range near midnight local time.
       dateFilters.push(
-        `transaction.date >= '${
-          fromDate.toISOString().split("T")[0]
-        }' AND transaction.date <= '${toDate.toISOString().split("T")[0]}'`
+        `transaction.date >= '${toLocalDateString(
+          fromDate
+        )}' AND transaction.date <= '${toLocalDateString(toDate)}'`
       );
     }
 
@@ -370,6 +258,16 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
           // Apply LIKE operator for title field
           operator = "LIKE";
           value = `'${filter.value}'`;
+        }
+
+        if (
+          filter.field === "category.id" ||
+          filter.field === "category.parentId"
+        ) {
+          // Category/subcategory values are exact IDs from a select, not a
+          // partial-text search — the backend's query parser only matches
+          // these fields with "=", not "LIKE".
+          operator = "=";
         }
 
         if (filter.field === "transaction.date") {
@@ -427,40 +325,73 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
 
   return (
     <div className="container mt-4">
-      <fieldset className="transaction-box position-relative mb-0 mb-md-4">
-        <legend className="transaction-title">Search</legend>
-        {filters.map((filter, index) => {
-          const fieldType: keyof typeof operators =
-            (fields.find((field) => field.value === filter.field)
-              ?.type as keyof typeof operators) || "text";
+      <Card className="p-5">
+        <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+          Search
+        </h2>
+        <div className="flex flex-col gap-4">
+          {filters.map((filter, index) => {
+            const fieldType: keyof typeof operators =
+              (fields.find((field) => field.value === filter.field)
+                ?.type as keyof typeof operators) || "text";
 
-          return (
-            <div key={index} className="row">
-              <div className="col-12 col-sm-6 col-md-3 mb-3">
+            return (
+              <div
+                key={index}
+                className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface-alt/40 p-3 sm:grid-cols-2 md:grid-cols-5"
+              >
                 {!(filters.length > 1 && index > 0) && (
-                  <Select
-                    options={dateOptions}
-                    placeholder="Select Date Filter"
-                    value={dateOptions.find(
-                      (option) => option.value === selectedDateValue
-                    )}
-                    onChange={(selected: SingleValue<OptionType>) => {
-                      setSelectedDateValue(selected?.value || null);
-                    }}
-                  />
+                  <div>
+                    <label
+                      htmlFor={`date-range-select-${index}`}
+                      className="sr-only"
+                    >
+                      Date range
+                    </label>
+                    <Select
+                      inputId={`date-range-select-${index}`}
+                      classNamePrefix="rs"
+                      aria-label="Select date range"
+                      options={dateOptions}
+                      placeholder="Select Date Filter"
+                      value={dateOptions.find(
+                        (option) => option.value === selectedDateValue
+                      )}
+                      onChange={(selected: SingleValue<OptionType>) => {
+                        setSelectedDateValue(selected?.value || null);
+                      }}
+                    />
+                  </div>
                 )}
-              </div>
-              <div className="row">
-                <div className="col-12 col-sm-6 col-md-3 mb-3">
+
+                <div>
+                  <label
+                    htmlFor={`filter-field-select-${index}`}
+                    className="sr-only"
+                  >
+                    Field
+                  </label>
                   <Select
+                    inputId={`filter-field-select-${index}`}
+                    classNamePrefix="rs"
+                    aria-label="Select field"
                     options={fields}
                     value={fields.find((field) => field.value === filter.field)}
                     onChange={(selected) => handleFieldChange(index, selected)}
                     placeholder="Select Field"
                   />
                 </div>
-                <div className="col-12 col-sm-6 col-md-3 mb-3">
+                <div>
+                  <label
+                    htmlFor={`filter-operator-select-${index}`}
+                    className="sr-only"
+                  >
+                    Operator
+                  </label>
                   <Select
+                    inputId={`filter-operator-select-${index}`}
+                    classNamePrefix="rs"
+                    aria-label="Select operator"
                     options={operators[fieldType]}
                     value={operators[fieldType].find(
                       (op) => op.value === filter.operator
@@ -469,12 +400,13 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
                       handleOperatorChange(index, selected)
                     }
                     placeholder="Select Operator"
-                    className=""
                   />
                 </div>
-                <div className="col-12 col-sm-6 col-md-3 mb-3">
+                <div>
                   {filter.field === "category.id" && (
                     <Select
+                      classNamePrefix="rs"
+                      aria-label="Select category or subcategory"
                       options={categoryOptions}
                       onChange={(selected) =>
                         handleCategoryOrSubcategoryChange(index, selected)
@@ -486,6 +418,8 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
 
                   {filter.field === "category.parentId" && (
                     <Select
+                      classNamePrefix="rs"
+                      aria-label="Select parent category"
                       options={parentCategoryOptions}
                       onChange={(selected) =>
                         handleCategoryOrSubcategoryChange(index, selected)
@@ -498,46 +432,71 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
                   {!["category.id", "category.parentId"].includes(
                     filter.field
                   ) && (
-                    <input
-                      type={fieldType === "number" ? "number" : "text"}
-                      value={filter.value}
-                      onChange={(e) => handleValueChange(index, e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(e)}
-                      placeholder="Value"
-                      className="form-control"
-                    />
+                    <>
+                      <label
+                        htmlFor={`filter-value-${index}`}
+                        className="sr-only"
+                      >
+                        Filter value
+                      </label>
+                      <Input
+                        id={`filter-value-${index}`}
+                        type={fieldType === "number" ? "number" : "text"}
+                        value={filter.value}
+                        onChange={(e) =>
+                          handleValueChange(index, e.target.value)
+                        }
+                        onKeyDown={(e) => handleKeyDown(e)}
+                        placeholder="Value"
+                      />
+                    </>
                   )}
                 </div>
-                <div className="col-12 col-sm-6 col-md-3 mb-3 ">
-                  <button
-                    className="btn btn-outline-primary flex-fill"
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="flex-1"
                     onClick={handleAddFilter}
                   >
+                    <Plus className="h-4 w-4" />
                     Add Filter
-                  </button>
+                  </Button>
                   {filters.length > 1 && index > 0 && (
-                    <button
-                      className="btn btn-danger ms-2 flex-fill"
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="flex-1"
                       onClick={() => handleRemoveFilter(index)}
+                      aria-label={`Remove filter ${index + 1}`}
                     >
+                      <Trash2 className="h-4 w-4" />
                       Remove
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
-            </div>
-          );
-        })}
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <button className="btn btn-outline-primary" onClick={handleSearch}>
-            Search
-          </button>
-          <button className="btn btn-outline-secondary" onClick={clearSearch}>
-            Clear
-          </button>
+            );
+          })}
         </div>
-      </fieldset>
+
+        {error && (
+          <div className="mt-3 flex items-center gap-2 rounded-md border border-danger/20 bg-danger-bg px-4 py-3 text-sm text-danger">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button type="button" onClick={handleSearch}>
+            <Search className="h-4 w-4" />
+            Search
+          </Button>
+          <Button type="button" variant="secondary" onClick={clearSearch}>
+            Clear
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 };

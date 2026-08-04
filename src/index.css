@@ -1,32 +1,25 @@
+/* Base color/spacing/shadow variables now live in ./styles/theme.css, which
+   is imported before this file. Keep this file for small global tweaks that
+   don't belong in the design-token file. */
+
 .navbar-collapse {
   transition: all 0.3s ease-in-out;
 }
-:root {
-  --bg-color: #ffffff;
-  --text-color: #000000;
-  --navbar-bg: #f8f9fa;
-  --btn-primary-color: #0d6efd;
+
+* {
+  box-sizing: border-box;
 }
 
-.dark-theme {
-  --bg-color: #121212;
-  --text-color: #ffffff;
-  --navbar-bg: #1f1f1f;
-  --btn-primary-color: #0d6efd;
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 
-body {
-  background-color: var(--bg-color) !important;
-  color: var(--text-color) !important;
-  transition: background-color 0.3s, color 0.3s !important;
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.navbar {
-  background-color: var(--navbar-bg) !important;
-  transition: background-color 0.3s ease !important;
-}
-
-.btn-primary {
-  background-color: var(--btn-primary-color) !important;
-  border-color: var(--btn-primary-color) !important;
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-strong);
+  border-radius: var(--radius-pill);
 }

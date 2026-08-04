@@ -1,6 +1,16 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost:8000/api";
+// Shared API base URL, derived from the environment with a sane local fallback.
+// Every network call in the app should build its URL from this constant
+// (or from API_TRANSACTIONS_URL below) instead of hardcoding the host.
+export const API_BASE_URL =
+  process.env.REACT_APP_API_URL || "http://localhost:8000/api";
+
+export const API_TRANSACTIONS_URL = `${API_BASE_URL}/transactions`;
+export const API_CATEGORIES_URL = `${API_BASE_URL}/categories`;
+export const API_ACCOUNTS_URL = `${API_BASE_URL}/accounts`;
+export const API_PERSONS_URL = `${API_BASE_URL}/persons`;
+export const API_TAGS_URL = `${API_BASE_URL}/tags`;
 
 export const fetchCategories = async (parentId?: string) => {
   try {
@@ -52,7 +62,7 @@ export const updateTransaction = async (
 ) => {
   try {
     const response = await axios.put(
-      `/transactions/${transactionId}`,
+      `${API_TRANSACTIONS_URL}/${transactionId}`,
       updateData
     );
     return response.data;
@@ -64,7 +74,9 @@ export const updateTransaction = async (
 
 export const fetchTransaction = async (transactionId: string) => {
   try {
-    const response = await axios.get(`/api/transactions/${transactionId}`);
+    const response = await axios.get(
+      `${API_TRANSACTIONS_URL}/${transactionId}`
+    );
 
     return response.data;
   } catch (error) {
@@ -82,10 +94,11 @@ export const getPersons = async () => {
   return response.data;
 };
 
-export const createNewAccount = async (accountName: string) => {
+export const createNewAccount = async (name: string, accNumber: string) => {
   try {
     const response = await axios.post(`${API_BASE_URL}/accounts`, {
-      accountName,
+      name,
+      accNumber,
     });
 
     return response.data;

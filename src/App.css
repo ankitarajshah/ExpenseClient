@@ -1,85 +1,29 @@
 @import url("https://fonts.googleapis.com/css2?family=Edu+VIC+WA+NT+Beginner:wght@400..700&family=League+Spartan:wght@100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-/* index.css */
-:root {
-  --bg-color: #ffffff;
-  --text-color: #000000;
-  --navbar-bg: #f8f9fa;
-  --btn-primary-color: #0d6efd;
-}
 
-.dark-theme {
-  --bg-color: #121212;
-  --text-color: #ffffff;
-  --navbar-bg: #1f1f1f;
-  --btn-primary-color: #0d6efd;
-}
-
-body {
-  background-color: var(--bg-color) !important;
-  color: var(--text-color) !important;
-  transition: background-color 0.3s, color 0.3s !important;
-}
-
-.navbar {
-  background-color: var(--navbar-bg) !important;
-  transition: background-color 0.3s ease !important;
-}
-
-.btn-primary {
-  background-color: var(--btn-primary-color) !important;
-  border-color: var(--btn-primary-color) !important;
-}
-
-/* h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-a,
-span,
-label,
-input,
-select,
-textarea,
-button,
-div {
-  font-family: "Poppins", serif;
-} */
-
-.btn-outline-primary {
-  color: #3f51b5 !important;
-  border-color: #3f51b5 !important;
-  font-size: 14px;
-}
-
-.btn-primary {
-  color: #fff !important;
-  border-color: #3f51b5 !important;
-  background: #3f51b5 !important;
-}
-
-.btn-outline-primary:hover {
-  background: #3f51b5 !important;
-  color: #fff !important;
-}
+/* Color, spacing, radius and shadow tokens live in ./styles/theme.css. */
 
 .transaction-box {
-  border: 1px solid #ccc;
-  border-radius: 10px;
-  padding: 20px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px var(--space-4) var(--space-4);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition-base),
+    border-color var(--transition-base);
 }
 
 .transaction-title {
   position: absolute;
   top: -14px;
   left: 10px;
-  background-color: #fff;
-  padding: 0 5px;
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  padding: 0 8px;
   width: auto;
-  font-size: 16px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 td {
@@ -89,9 +33,7 @@ td {
 .form-control,
 .form-select {
   height: 40px;
-  border: 1px solid #cccccc5e !important;
-  box-shadow: 0px 2px 20px #cccccc30;
-  border-radius: 8px !important;
+  border-radius: var(--radius-sm) !important;
 }
 
 input#category-select {
@@ -129,97 +71,81 @@ button.btn.btn-info {
 }
 
 .category-btn {
-  border: 1px solid #e7e0e0;
-  padding: 5px 10px;
-  border-radius: 5px;
-  font-size: 14px;
+  font-size: var(--font-size-sm) !important;
+  padding: 6px 12px !important;
+  width: auto !important;
+  margin-top: var(--space-2) !important;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
 
 .custom-font-size {
   font-size: 16px;
 }
 
-.category-btn {
-  font-size: 14px !important;
-  padding: 5px 0 !important;
-  width: 30% !important;
-  margin-top: 10px !important;
-}
-
 .selectvalue {
-  color: #817e7e !important;
-  font-size: 14px !important;
+  color: var(--color-text-muted) !important;
+  font-size: var(--font-size-sm) !important;
 }
 
-/* dhara added */
 .transaction-page .card {
-  border-radius: 20px !important;
+  border-radius: var(--radius-lg) !important;
   min-height: 90vh;
 }
 
+/* Tabs (All / Pending / Completed / Later) */
 .nav-tabs {
   border: none !important;
+  gap: var(--space-2);
 }
 
 .nav-tabs .nav-link {
-  border: 1px solid #4d5dba29 !important;
-  border-radius: 10px !important;
-  box-shadow: 0px 2px 20px #cccccc61;
-  color: #444;
-  width: 130px;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text-muted);
+  min-width: 130px;
   text-align: center;
   padding: 10px 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   margin-right: 5px;
-  background-color: #fff; /* default background */
-  transition: background-color 0.3s ease;
+  background-color: var(--color-surface);
+  transition: background-color var(--transition-base), color var(--transition-base);
 }
 
 .nav-tabs .nav-link:hover {
-  color: #3f51b5;
-  background-color: #e9ecff !important;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light) !important;
 }
 
 .nav-tabs .nav-link.active {
   border: none;
   font-weight: 600;
-  color: white !important;
-
-  background: linear-gradient(135deg, #5b6ac0, #7886e0) !important;
-  box-shadow: 0 4px 12px rgba(91, 106, 192, 0.3);
+  color: var(--color-text-on-primary) !important;
+  background-color: var(--color-primary) !important;
+  box-shadow: var(--shadow-sm);
 }
 
 .transaction-table td {
-  font-size: 14px;
-}
-.css-13cymwt-control,
-.css-3iigni-container {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
 }
 
 button {
-  font-size: 14px !important;
+  font-size: var(--font-size-sm) !important;
 }
 
-.table-striped > tbody > tr:nth-child(odd) {
-  background-color: #f2f2f2 !important;
-}
 table td {
   border-bottom: 0 !important;
 }
 
 @media (max-width: 767px) {
-  .transaction-table-section {
-    overflow-x: scroll;
-  }
-
   .nav-tabs .nav-link {
     font-size: 12px;
   }
 
-  .css-3iigni-container {
-    margin-top: 15px;
-  }
   .transaction-table td,
   .transaction-table th,
   .transaction-table button,
@@ -241,6 +167,7 @@ table td {
   }
 }
 
+/* Card-style rows on very small screens instead of a cramped table */
 @media (max-width: 600px) {
   .transaction-table table,
   .transaction-table thead,
@@ -254,20 +181,33 @@ table td {
   .transaction-table thead tr {
     display: none; /* Hide table headers */
   }
-  .transaction-table tr {
-    margin-bottom: 10px;
-    border: 1px solid #ddd;
-    padding: 10px;
+  .transaction-table tbody tr {
+    margin-bottom: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-1);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .transaction-table tbody tr:hover > * {
+    background-color: transparent !important;
   }
   .transaction-table td {
     display: flex;
     justify-content: space-between;
-    padding: 10px;
+    align-items: center;
+    padding: 8px 10px;
     text-align: right;
+    border-bottom: 1px solid var(--color-border) !important;
+  }
+  .transaction-table tr td:last-child {
+    border-bottom: 0 !important;
   }
   .transaction-table td::before {
     content: attr(data-label); /* Adds labels dynamically */
-    font-weight: bold;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-align: left;
   }
 }
 @media (max-width: 360px) {
@@ -276,9 +216,7 @@ table td {
     padding: 10px;
   }
 }
-.navbar-collapse {
-  transition: all 0.3s ease-in-out;
-}
+
 .dueDateContainer {
   display: flex;
   flex-direction: column;
@@ -286,52 +224,61 @@ table td {
 }
 
 .label {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  color: #333;
+  color: var(--color-text);
 }
 
 .dateInputContainer {
   position: relative;
   display: flex;
   align-items: center;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-border-strong);
   padding: 8px;
-  border-radius: 4px;
-  background-color: #fff;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
 }
 
 .calendarIcon {
   margin-right: 8px;
   font-size: 16px;
+  color: var(--color-text-muted);
 }
 
 .goalDueDate {
   border: none;
   outline: none;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   width: 100%;
+  background: transparent;
+  color: var(--color-text);
 }
 
+/* Status badges — paired with an icon in the markup so color is never the
+   only signal (see TransactionList.tsx). */
 .status-badge {
-  padding: 5px;
-  border-radius: 12px;
-  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-weight: 500;
   text-transform: capitalize;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
 }
 
 .status-pending {
-  background-color: #f5c76c;
-  color: #ffffff;
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
 }
 
 .status-completed {
-  background-color: #75f55b;
-  color: #ffffff;
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .status-later {
-  background-color: #0b7ef19f;
-  color: #ffffff;
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
 }

@@ -1,14 +1,25 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import CreatableSelect from "react-select/creatable";
 import moment from "moment";
+import { motion } from "framer-motion";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import CategoryManager from "../components/CategoryManager/CategoryManager";
-import "../App.css";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Select from "react-select";
 import { useNavigate, useParams } from "react-router-dom";
+import { Card } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import {
+  API_TRANSACTIONS_URL,
+  API_ACCOUNTS_URL,
+  API_PERSONS_URL,
+  API_TAGS_URL,
+  API_CATEGORIES_URL,
+} from "../services/api";
 
 type Account = {
   id: string;
@@ -32,7 +43,7 @@ type FormData = {
   title: string;
   amount: number | null | undefined;
   status: string;
-  categoryId: string;
+  categoryId: string | null;
   date: string;
   transactionType: string | null;
   tags: string[];
@@ -41,9 +52,7 @@ type FormData = {
 };
 
 type TransactionFormProps = {
-  transactionId?: string;
   onTransactionUpdated: () => void;
-  onHandleLater: (id: string) => Promise<void>;
   onSuccess: () => void;
   setShowTabs: (value: boolean) => void;
   setIsInFormMode: (value: boolean) => void;
@@ -56,7 +65,6 @@ const optionstrans = [
 
 const TransactionForm: React.FC<TransactionFormProps> = ({
   onTransactionUpdated,
-  onHandleLater,
   onSuccess,
   setShowTabs,
   setIsInFormMode,
@@ -99,10 +107,10 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       try {
         const [accountsData, personsData, tagsData, categoriesData] =
           await Promise.all([
-            axios.get("http://localhost:8000/api/accounts"),
-            axios.get("http://localhost:8000/api/persons"),
-            axios.get("http://localhost:8000/api/tags"),
-            axios.get("http://localhost:8000/api/categories"),
+            axios.get(API_ACCOUNTS_URL),
+            axios.get(API_PERSONS_URL),
+            axios.get(API_TAGS_URL),
+            axios.get(API_CATEGORIES_URL),
           ]);
 
         setAccounts(accountsData.data);
@@ -112,7 +120,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
         if (transactionId) {
           const transactionResponse = await axios.get(
-            `http://localhost:8000/api/transactions/${transactionId}`
+            `${API_TRANSACTIONS_URL}/${transactionId}`
           );
 
           const transaction = transactionResponse.data.transaction;
@@ -122,7 +130,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
               title: transaction.title,
               amount: transaction.amount,
               categoryId: transaction.categoryId,
-              date: moment(transaction.date).format("YYYY-MM-DD"),
+              date: moment.utc(transaction.date).format("YYYY-MM-DD"),
               transactionType: transaction.transactionType,
               tags:
                 transaction?.tags?.length > 0
@@ -163,7 +171,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   const handleTagSelectChange = async (selected: any = []) => {
     try {
       if (selected?.some((d: any) => d?.__isNew__)) {
-        const responses = await axios.post("http://localhost:8000/api/tags", {
+        const responses = await axios.post(API_TAGS_URL, {
           title: selected?.find((d: any) => d?.__isNew__)?.label,
         });
         if (responses?.data) {
@@ -203,7 +211,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   const handlePersonSelectChange = async (selected: any) => {
     try {
       if (selected?.__isNew__) {
-        const response = await axios.post("http://localhost:8000/api/persons", {
+        const response = await axios.post(API_PERSONS_URL, {
           name: selected.label,
         });
 
@@ -254,13 +262,10 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
           return;
         }
 
-        const response = await axios.post(
-          "http://localhost:8000/api/accounts",
-          {
-            name: selected.label,
-            accNumber,
-          }
-        );
+        const response = await axios.post(API_ACCOUNTS_URL, {
+          name: selected.label,
+          accNumber,
+        });
 
         if (response?.data) {
           const newAccount = {
@@ -285,7 +290,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       } else {
         setFormData((prev) => ({
           ...prev,
-          accountId: selected?.value || [],
+          accountId: selected?.value || null,
         }));
       }
     } catch (error) {
@@ -297,29 +302,22 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!formData.title) {
+    if (!formData.title || !formData.title.trim()) {
       toast.error("Title is required.");
       return;
     }
 
-    if (transactionId) {
-      if (!formData.title.trim()) {
-        toast.error("Title is required.");
-        return;
-      }
-
-      if (!formData.categoryId) {
-        toast.error("Category and Subcategory is required.");
-        return;
-      }
-      if (!formData.amount) {
-        toast.error("Amount should be grater than 0.");
-        return;
-      }
-      if (formData.personId && !formData.transactionType) {
-        toast.error("Transaction type is required.");
-        return;
-      }
+    if (!formData.categoryId) {
+      toast.error("Category and Subcategory is required.");
+      return;
+    }
+    if (!formData.amount) {
+      toast.error("Amount should be grater than 0.");
+      return;
+    }
+    if (formData.personId && !formData.transactionType) {
+      toast.error("Transaction type is required.");
+      return;
     }
     setLoading(true);
     setError(null);
@@ -327,8 +325,8 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
     try {
       const method = transactionId ? "put" : "post";
       const url = transactionId
-        ? `http://localhost:8000/api/transactions/${transactionId}`
-        : "http://localhost:8000/api/transactions";
+        ? `${API_TRANSACTIONS_URL}/${transactionId}`
+        : API_TRANSACTIONS_URL;
 
       const response = await axios[method](url, {
         title: formData.title,
@@ -357,7 +355,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         date: moment(new Date()).format("YYYY-MM-DD"),
         transactionType: "",
         tags: [],
-        accountId: "",
+        accountId: null,
         personId: "",
         status: "",
       });
@@ -379,6 +377,48 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
     }
   };
 
+  const handleMarkLater = async () => {
+    if (!transactionId) return;
+
+    if (!formData.title || !formData.title.trim()) {
+      toast.error("Title is required.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Submit the current in-progress edits (title/amount/category/etc.)
+      // rather than just flipping status — a bare {status:"later"} PUT would
+      // silently discard anything the user typed in this form before
+      // deciding they're not ready to complete the transaction yet.
+      await axios.put(`${API_TRANSACTIONS_URL}/${transactionId}`, {
+        title: formData.title,
+        amount: formData.amount || null,
+        categoryId: formData.categoryId || null,
+        accountId: formData.accountId || null,
+        personId: formData.personId || null,
+        date: formData.date,
+        transactionType: formData.transactionType || null,
+        tags: formData.tags,
+        status: "later",
+      });
+
+      toast.success("Transaction moved to 'Later' successfully!");
+      onTransactionUpdated();
+      onSuccess();
+      setIsInFormMode(false);
+      setShowTabs(true);
+    } catch (error) {
+      console.error("Error moving transaction to later:", error);
+      setError("Failed to update transaction status.");
+      toast.error("Error updating transaction.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleBackToListing = () => {
     setIsInFormMode(false);
     setShowTabs(true);
@@ -388,238 +428,251 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
   return (
     <div className="container mt-4 col-md-8 col-lg-6">
-      <div className="justify-content-center">
-        <div>
-          <div className="my-2">
-            <h5 className="text-left">
-              {transactionId ? "Edit Transaction" : "Add Transaction"}
-            </h5>
-          </div>
-          {loading && <Spinner animation="border" variant="primary" />}
-          {error && <Alert variant="danger">{error}</Alert>}
-
-          <div className="">
-            <Form onSubmit={handleSubmit} className="pt-3">
-              <fieldset className="transaction-box position-relative mb-4">
-                <legend className="transaction-title">Basic</legend>
-                <div className="row">
-                  <div className="col-md-6 col-sm-12 mb-2">
-                    <Form.Group controlId="formTitle" className="mb-3">
-                      <Form.Label>Title:</Form.Label>
-                      <Form.Control
-                        type="text"
-                        name="title"
-                        value={formData.title}
-                        onChange={handleInputChange}
-                        placeholder="Title"
-                        size="sm"
-                        disabled={loading}
-                        ref={titleInputRef}
-                      />
-                    </Form.Group>
-                  </div>
-                  <div className="col-md-6 col-sm-12 mb-2">
-                    <Form.Group controlId="formDate" className="mb-3">
-                      <Form.Label>Date:</Form.Label>
-                      <Form.Control
-                        type="date"
-                        name="date"
-                        value={formData.date}
-                        onChange={handleInputChange}
-                        placeholder="date"
-                        size="sm"
-                        disabled={loading}
-                        max={new Date().toISOString().split("T")[0]}
-                      />
-                    </Form.Group>
-                  </div>
-                  <div className="col-md-6 col-sm-12 mb-2">
-                    <Form.Group controlId="formAmount">
-                      <Form.Label>Amount:</Form.Label>
-                      <Form.Control
-                        type="number"
-                        name="amount"
-                        value={formData.amount ?? ""}
-                        onChange={handleInputChange}
-                        placeholder="Amount"
-                        size="sm"
-                        disabled={loading}
-                        ref={amountRef}
-                        min="0"
-                      />
-                    </Form.Group>
-                  </div>
-                  <div className="col-md-12 col-sm-12 mb-3">
-                    <Form.Group controlId="formCategory">
-                      <Form.Label>Category:</Form.Label>
-                      <CategoryManager
-                        onSelectCategory={(selectedCategoryId) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            categoryId: selectedCategoryId,
-                          }))
-                        }
-                        categoryId={formData.categoryId}
-                        transactionId={transactionId}
-                      />
-                    </Form.Group>
-                  </div>
-                </div>
-              </fieldset>
-              <fieldset className="transaction-box position-relative mb-4">
-                <legend className="transaction-title">Credit</legend>
-                <div className="row">
-                  <div className="col-md-6 col-sm-12">
-                    <Form.Group controlId="formPerson" className="mb-3">
-                      <Form.Label>Person:</Form.Label>
-                      <CreatableSelect
-                        isClearable
-                        value={
-                          formData.personId
-                            ? {
-                                label: persons.find(
-                                  (p) => p.id === formData.personId
-                                )?.name,
-                                value: formData.personId,
-                              }
-                            : null
-                        }
-                        options={persons.map((person) => ({
-                          label: person.name,
-                          value: person.id,
-                        }))}
-                        onChange={handlePersonSelectChange}
-                        isDisabled={loading}
-                        placeholder="Select or create a person"
-                      />
-                    </Form.Group>
-                  </div>
-                  <div className="col-md-6 col-sm-12">
-                    <Form.Group controlId="formType">
-                      <Form.Label>Type:</Form.Label>
-
-                      <Select
-                        name="type"
-                        onChange={handleTypeChange}
-                        value={
-                          optionstrans.find(
-                            (option) =>
-                              option.value === formData.transactionType
-                          ) || null
-                        }
-                        options={optionstrans}
-                        isClearable={true}
-                        placeholder="Select a Type of transaction"
-                        isDisabled={loading}
-                      />
-                    </Form.Group>
-                  </div>
-                </div>
-              </fieldset>
-
-              <fieldset className="transaction-box position-relative mb-4">
-                <legend className="transaction-title">Report</legend>
-                <div className="row">
-                  <Form.Group
-                    controlId="formTags"
-                    className="mb-3 col-md-6 col-sm"
-                  >
-                    <Form.Label>Tags:</Form.Label>
-                    <CreatableSelect
-                      isMulti
-                      options={(tags as any)?.map((tag: any) => ({
-                        label: tag?.title,
-                        value: tag?.id,
-                      }))}
-                      value={formData?.tags}
-                      onChange={(selected) => {
-                        handleTagSelectChange(selected);
-                      }}
-                      placeholder="Select or create Tags"
-                      isDisabled={loading}
-                      isClearable
-                    />
-                  </Form.Group>
-                </div>
-              </fieldset>
-
-              <fieldset className="transaction-box position-relative mb-4">
-                <legend className="transaction-title">Other/Advance</legend>
-                <div className="row">
-                  <Form.Group
-                    controlId="formAccount"
-                    className="mb-3 col-md-6 col-sm"
-                  >
-                    <Form.Label>Account:</Form.Label>
-                    <CreatableSelect
-                      isClearable
-                      value={
-                        formData.accountId
-                          ? {
-                              label: accounts.find(
-                                (account) => account.id === formData.accountId
-                              )?.name,
-                              value: formData.accountId,
-                            }
-                          : null
-                      }
-                      options={accounts.map((account) => ({
-                        label: account.name,
-                        value: account.id,
-                      }))}
-                      onChange={handleAccountSelectChange}
-                      isDisabled={loading}
-                      placeholder="Select or create an account"
-                    />
-                  </Form.Group>
-                </div>
-              </fieldset>
-
-              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div className="transaction-btn ">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={loading}
-                    className="d-block mx-auto"
-                  >
-                    {loading
-                      ? "Loading..."
-                      : transactionId
-                      ? "Update Transaction"
-                      : "Add Transaction"}
-                  </Button>
-                </div>
-
-                <div className="gap-2 d-flex">
-                  {transactionId && formData.status !== "later" && (
-                    <>
-                      <Button
-                        variant="outline-primary"
-                        onClick={() => {
-                          onHandleLater(transactionId);
-                        }}
-                      >
-                        Handle Later
-                      </Button>
-                    </>
-                  )}
-
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      onSuccess();
-                      handleBackToListing();
-                    }}
-                  >
-                    Back to listing
-                  </Button>
-                </div>
-              </div>
-            </Form>
-          </div>
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+      >
+        <div className="mb-4">
+          <h1 className="text-xl font-semibold text-foreground mb-1">
+            {transactionId ? "Edit Transaction" : "Add Transaction"}
+          </h1>
+          <p className="text-sm text-muted">
+            Fields marked <span className="text-danger">*</span> are
+            required.
+          </p>
         </div>
-      </div>
+
+        {loading && (
+          <div className="mb-3 flex items-center gap-2 text-sm text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Saving transaction...
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-4 flex items-center gap-2 rounded-md border border-danger/20 bg-danger-bg px-4 py-3 text-sm text-danger">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <Card className="p-5">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+              Basic
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="formTitle">
+                  Title <span className="text-danger">*</span>
+                </Label>
+                <Input
+                  id="formTitle"
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleInputChange}
+                  placeholder="Title"
+                  disabled={loading}
+                  ref={titleInputRef}
+                  required
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="formDate">Date</Label>
+                <Input
+                  id="formDate"
+                  type="date"
+                  name="date"
+                  value={formData.date}
+                  onChange={handleInputChange}
+                  disabled={loading}
+                  max={moment().format("YYYY-MM-DD")}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="formAmount">
+                  Amount <span className="text-danger">*</span>
+                </Label>
+                <Input
+                  id="formAmount"
+                  type="number"
+                  name="amount"
+                  value={formData.amount ?? ""}
+                  onChange={handleInputChange}
+                  placeholder="Amount"
+                  disabled={loading}
+                  ref={amountRef}
+                  min="0"
+                  required
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <Label>
+                  Category <span className="text-danger">*</span>
+                </Label>
+                <CategoryManager
+                  onSelectCategory={(selectedCategoryId) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      categoryId: selectedCategoryId,
+                    }))
+                  }
+                  categoryId={formData.categoryId}
+                  transactionId={transactionId}
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+              Credit
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label>Person</Label>
+                <CreatableSelect
+                  classNamePrefix="rs"
+                  aria-label="Select or create a person"
+                  isClearable
+                  value={
+                    formData.personId
+                      ? {
+                          label: persons.find(
+                            (p) => p.id === formData.personId
+                          )?.name,
+                          value: formData.personId,
+                        }
+                      : null
+                  }
+                  options={persons.map((person) => ({
+                    label: person.name,
+                    value: person.id,
+                  }))}
+                  onChange={handlePersonSelectChange}
+                  isDisabled={loading}
+                  placeholder="Select or create a person"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Type</Label>
+                <Select
+                  classNamePrefix="rs"
+                  aria-label="Select transaction type"
+                  name="type"
+                  onChange={handleTypeChange}
+                  value={
+                    optionstrans.find(
+                      (option) => option.value === formData.transactionType
+                    ) || null
+                  }
+                  options={optionstrans}
+                  isClearable={true}
+                  placeholder="Select a Type of transaction"
+                  isDisabled={loading}
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+              Report
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label>Tags</Label>
+                <CreatableSelect
+                  classNamePrefix="rs"
+                  aria-label="Select or create tags"
+                  isMulti
+                  options={(tags as any)?.map((tag: any) => ({
+                    label: tag?.title,
+                    value: tag?.id,
+                  }))}
+                  value={formData?.tags}
+                  onChange={(selected) => {
+                    handleTagSelectChange(selected);
+                  }}
+                  placeholder="Select or create Tags"
+                  isDisabled={loading}
+                  isClearable
+                />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">
+              Other / Advanced
+            </h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label>Account</Label>
+                <CreatableSelect
+                  classNamePrefix="rs"
+                  aria-label="Select or create an account"
+                  isClearable
+                  value={
+                    formData.accountId
+                      ? {
+                          label: accounts.find(
+                            (account) => account.id === formData.accountId
+                          )?.name,
+                          value: formData.accountId,
+                        }
+                      : null
+                  }
+                  options={accounts.map((account) => ({
+                    label: account.name,
+                    value: account.id,
+                  }))}
+                  onChange={handleAccountSelectChange}
+                  isDisabled={loading}
+                  placeholder="Select or create an account"
+                />
+              </div>
+            </div>
+          </Card>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button type="submit" disabled={loading}>
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading
+                ? "Loading..."
+                : transactionId
+                ? "Update Transaction"
+                : "Add Transaction"}
+            </Button>
+
+            <div className="flex gap-2">
+              {transactionId && formData.status !== "later" && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={loading}
+                  onClick={handleMarkLater}
+                >
+                  Handle Later
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  onSuccess();
+                  handleBackToListing();
+                }}
+              >
+                Back to listing
+              </Button>
+            </div>
+          </div>
+        </form>
+      </motion.div>
     </div>
   );
 };

@@ -4,7 +4,6 @@ import {
   Route,
   useNavigate,
   NavLink,
-  useParams,
   useLocation,
   Navigate,
 } from "react-router-dom";
@@ -16,12 +15,15 @@ import "react-toastify/dist/ReactToastify.css";
 import axios from "axios";
 import BulkInsertForm from "./components/BulkInsertForm";
 import TransactionFilter from "./components/TransactionSearch";
-import Navbar from "./components/NavBar";
+import AppShell from "./layouts/AppShell";
+import LoadingState from "./components/LoadingState";
+import EmptyState from "./components/EmptyState";
+import { useTheme } from "./contexts/ThemeContext";
+import { API_TRANSACTIONS_URL } from "./services/api";
 
 type TabNames = "all" | "pending" | "completed" | "later";
 
-const API_URL =
-  process.env.REACT_APP_API_URL || "http://localhost:8000/api/transactions";
+const API_URL = API_TRANSACTIONS_URL;
 
 const INITIAL_PAGINATION = {
   currentPage: 1,
@@ -30,17 +32,84 @@ const INITIAL_PAGINATION = {
   totalPages: 0,
 };
 
+type PaginationState = Record<TabNames, typeof INITIAL_PAGINATION>;
+
+type TransactionTabProps = {
+  status: TabNames;
+  transactions: any[];
+  pagination: PaginationState;
+  loading: boolean;
+  error: string | null;
+  onPageChange: (tab: TabNames, page: number) => void;
+  onEdit: (id: string) => void;
+  onHandleLater: (id: string) => Promise<void>;
+};
+
+const TransactionTab: React.FC<TransactionTabProps> = ({
+  status,
+  transactions,
+  pagination,
+  loading,
+  error,
+  onPageChange,
+  onEdit,
+  onHandleLater,
+}) => {
+  const paginationData = pagination[status];
+  const { currentPage, totalItems, totalPages, limit } = paginationData;
+
+  return (
+    <>
+      {loading ? (
+        <LoadingState />
+      ) : error ? (
+        <div className="container mt-4">
+          <div className="alert alert-danger text-center mx-auto">
+            {error}
+          </div>
+        </div>
+      ) : transactions.length > 0 ? (
+        <TransactionList
+          status={status}
+          transactions={transactions}
+          currentPage={currentPage}
+          limit={limit}
+          totalItems={totalItems}
+          onPageChange={(page) => onPageChange(status, page)}
+          onEdit={onEdit}
+          showPagination={totalItems > limit}
+          loading={loading}
+          error={error}
+          onHandleLater={onHandleLater}
+        />
+      ) : (
+        <div className="container mt-4">
+          <EmptyState
+            title="No transactions found"
+            message={`There are no ${
+              status === "all" ? "" : status + " "
+            }transactions yet. Add one to get started.`}
+          />
+        </div>
+      )}
+    </>
+  );
+};
+
 const App: React.FC = () => {
-  const { id } = useParams();
-  const { activeTab, setActiveTab, page, setPage } = useTab();
+  const { activeTab, setActiveTab, page: savedPage, setPage } = useTab();
+  const { darkMode } = useTheme();
   const [transactions, setTransactions] = useState<any[]>([]);
+  // Seeded from TabContext's persisted per-tab page (localStorage) so a
+  // browser reload lands back where the user left off, instead of always
+  // resetting to page 1.
   const [pagination, setPagination] = useState<
     Record<TabNames, typeof INITIAL_PAGINATION>
   >({
-    all: { ...INITIAL_PAGINATION },
-    pending: { ...INITIAL_PAGINATION },
-    completed: { ...INITIAL_PAGINATION },
-    later: { ...INITIAL_PAGINATION },
+    all: { ...INITIAL_PAGINATION, currentPage: savedPage.all },
+    pending: { ...INITIAL_PAGINATION, currentPage: savedPage.pending },
+    completed: { ...INITIAL_PAGINATION, currentPage: savedPage.completed },
+    later: { ...INITIAL_PAGINATION, currentPage: savedPage.later },
   });
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,44 +134,6 @@ const App: React.FC = () => {
       },
     }));
   };
-
-  // const fetchTransactions = useCallback(
-  //   async (tab: TabNames, page: number, query: string = "") => {
-  //     setLoading(true);
-  //     setError(null);
-
-  //     try {
-  //       const { limit } = pagination[tab];
-
-  //       const response = await axios.get(API_URL, {
-  //         params: { status: tab, page, limit, query },
-  //       });
-
-  //       if (response.data.success) {
-  //         const { transactions, totalItems, totalPages, currentPage } =
-  //           response.data.result[tab];
-  //         console.log(transactions, "transactions");
-  //         setTransactions(transactions);
-  //         updatePagination(tab, { currentPage, totalItems, totalPages });
-
-  //         if (transactions.length === 0 && currentPage > 1 && totalPages > 0) {
-  //           const prevPage = Math.max(currentPage - 1, 1);
-  //           if (prevPage !== currentPage) {
-  //             await fetchTransactions(tab, prevPage, query);
-  //           }
-  //         }
-  //       } else {
-  //         throw new Error("Unexpected data format.");
-  //       }
-  //     } catch (err) {
-  //       setError("Error fetching transactions.");
-  //       console.error(err);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   },
-  //   [pagination, updatePagination]
-  // );
 
   const fetchTransactions = useCallback(
     async (tab: TabNames, page: number, query: string = "") => {
@@ -214,43 +245,6 @@ const App: React.FC = () => {
     }
   }, [location, searchQuery]);
 
-  // useEffect(() => {
-  //   const path = location.pathname.split("/")[1] as TabNames;
-
-  //   if (
-  //     location.pathname.startsWith("/transaction-form") ||
-  //     location.pathname.startsWith("/bulkInsert")
-  //   ) {
-  //     setShowTabs(false);
-  //     setIsInFormMode(true);
-  //   } else {
-  //     setShowTabs(true);
-  //     setIsInFormMode(false);
-  //   }
-
-  //   const validTab: TabNames = [
-  //     "all",
-  //     "pending",
-  //     "completed",
-  //     "later",
-  //   ].includes(path)
-  //     ? path
-  //     : "pending";
-
-  //   if (validTab !== activeTab) {
-  //     setActiveTab(validTab);
-  //     updatePagination(validTab, { currentPage: 1 });
-  //   }
-
-  //   if (pagination[validTab]?.currentPage !== undefined) {
-  //     fetchTransactions(
-  //       validTab,
-  //       pagination[validTab].currentPage,
-  //       searchQuery
-  //     );
-  //   }
-  // }, [location, searchQuery]);
-
   const handleLater = async (id: string) => {
     setShowTabs(false);
     setLoading(true);
@@ -307,7 +301,9 @@ const App: React.FC = () => {
     setTransactions([]);
     setSearchQuery("");
     setShowSearch(false);
-    fetchTransactions(activeTab, pagination[activeTab]?.currentPage || 1, "");
+    // Use the just-reset page directly rather than reading back from
+    // `pagination` state, which hasn't been updated yet (setPagination is async).
+    fetchTransactions(activeTab, INITIAL_PAGINATION.currentPage, "");
   };
 
   const handlePageChange = (tab: TabNames, page: number) => {
@@ -315,65 +311,28 @@ const App: React.FC = () => {
     const limit = pagination[tab]?.limit || 10;
     const totalPages = limit > 0 ? Math.ceil(totalItems / limit) : 0;
     const validPage = Math.min(Math.max(page, 1), totalPages);
-    localStorage.setItem(`${tab}_currentPage`, validPage.toString());
-    fetchTransactions(tab, page, searchQuery);
+    setPage(tab, validPage);
+    fetchTransactions(tab, validPage, searchQuery);
     updatePagination(tab, {
-      currentPage: page,
+      currentPage: validPage,
       totalItems,
       totalPages,
     });
   };
 
-  const TransactionTab: React.FC<{ status: TabNames; transactions: any[] }> = ({
-    status,
-    transactions,
-  }) => {
-    console.log({ status });
-    const paginationData = pagination[status];
-    const { currentPage, totalItems, totalPages, limit } = paginationData;
-
-    return (
-      <>
-        {loading ? (
-          <div className="text-center mx-auto p-4">Loading transactions...</div>
-        ) : error ? (
-          <div className="text-center mx-auto p-4 text-red-500">{error}</div>
-        ) : transactions.length > 0 ? (
-          <TransactionList
-            status={status}
-            transactions={transactions}
-            currentPage={currentPage}
-            limit={limit}
-            totalItems={totalItems}
-            onPageChange={(page) => handlePageChange(status, page)}
-            onEdit={handleEdit}
-            showPagination={totalItems > limit}
-            loading={loading}
-            error={error}
-            onHandleLater={handleLater}
-          />
-        ) : (
-          <div className="text-center mx-auto p-4">No transactions found</div>
-        )}
-      </>
-    );
-  };
-
   return (
-    <div>
-      <Navbar
-        onSearch={() => {
-          const isFormPage =
-            location.pathname.startsWith("/transaction-form") ||
-            location.pathname.startsWith("/bulkInsert");
+    <AppShell
+      onSearch={() => {
+        const isFormPage =
+          location.pathname.startsWith("/transaction-form") ||
+          location.pathname.startsWith("/bulkInsert");
 
-          if (!isFormPage) {
-            setShowSearch(true);
-          }
-        }}
-      />
-
-      <ToastContainer />
+        if (!isFormPage) {
+          setShowSearch(true);
+        }
+      }}
+    >
+      <ToastContainer theme={darkMode ? "dark" : "light"} />
       {showSearch && !isInFormMode && (
         <div>
           <TransactionFilter
@@ -390,7 +349,7 @@ const App: React.FC = () => {
       )}
 
       {!isInFormMode && showTabs && (
-        <div className="container nav nav-tabs  d-flex gap-2 text-end align-items-center justify-content-between flex-wrap ">
+        <div className="container nav nav-tabs mt-3 d-flex gap-2 text-end align-items-center justify-content-between flex-wrap ">
           <div className="d-flex flex-wrap text-end align-items-center">
             {(["all", "pending", "completed", "later"] as TabNames[]).map(
               (tab) => (
@@ -417,6 +376,12 @@ const App: React.FC = () => {
             <TransactionTab
               status={activeTab}
               transactions={transactions}
+              pagination={pagination}
+              loading={loading}
+              error={error}
+              onPageChange={handlePageChange}
+              onEdit={handleEdit}
+              onHandleLater={handleLater}
               key={activeTab}
             />
           }
@@ -440,7 +405,6 @@ const App: React.FC = () => {
           path="/transaction-form"
           element={
             <TransactionForm
-              transactionId={undefined}
               onTransactionUpdated={() => {
                 if (activeTab) {
                   fetchTransactions(
@@ -449,7 +413,6 @@ const App: React.FC = () => {
                   );
                 }
               }}
-              onHandleLater={handleLater}
               onSuccess={() => {
                 setShowTabs(true);
                 setIsInFormMode(false);
@@ -465,7 +428,6 @@ const App: React.FC = () => {
           element={
             <TransactionForm
               key={location.pathname}
-              transactionId={id}
               onTransactionUpdated={() => {
                 if (activeTab) {
                   fetchTransactions(
@@ -474,7 +436,6 @@ const App: React.FC = () => {
                   );
                 }
               }}
-              onHandleLater={handleLater}
               onSuccess={() => {
                 setShowTabs(true);
                 setIsInFormMode(false);
@@ -486,7 +447,7 @@ const App: React.FC = () => {
           }
         />
       </Routes>
-    </div>
+    </AppShell>
   );
 };
 
