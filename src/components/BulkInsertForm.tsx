@@ -23,7 +23,7 @@ type BulkInsertFormProps = {
     tab: TabNames,
     page: number,
     searchQuery: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   pagination: {
     pending: { currentPage: number; limit: number; totalItems: number };
     completed: { currentPage: number; limit: number; totalItems: number };
@@ -193,7 +193,9 @@ const BulkInsertForm: React.FC<BulkInsertFormProps> = ({
     if (validTransactions.length === 0) {
       toast.error("No valid entries found.");
     } else if (skippedEntries.length > 0) {
-      // toast.error(`${skippedEntries.length} entries were skipped.`);
+      toast.warning(
+        `${skippedEntries.length} ${skippedEntries.length === 1 ? "entry was" : "entries were"} skipped due to invalid format.`
+      );
     }
 
     console.warn("Skipped entries:", skippedEntries);

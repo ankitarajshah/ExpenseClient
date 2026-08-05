@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
-import { NavLink } from "react-router-dom";
-import { Wallet, Receipt, PlusCircle, FileStack, X } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { Wallet, Receipt, PlusCircle, FileStack, X, LogOut } from "lucide-react";
 import { cn } from "lib/utils";
+import { useAuth } from "../contexts/AuthContext";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -18,10 +19,18 @@ const navItems = [
 const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) => {
   const asideRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const handleClose = () => {
     onClose();
     triggerRef?.current?.focus();
+  };
+
+  const handleLogout = async () => {
+    handleClose();
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   useEffect(() => {
@@ -116,6 +125,22 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) =>
             </NavLink>
           ))}
         </nav>
+        {user && (
+          <div className="border-t border-border px-3 py-4">
+            <div className="mb-2 px-3">
+              <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+              <p className="truncate text-xs text-muted">{user.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors duration-base hover:bg-surface-alt"
+            >
+              <LogOut className="h-4 w-4" />
+              Log out
+            </button>
+          </div>
+        )}
       </aside>
     </>
   );

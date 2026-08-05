@@ -11,6 +11,198 @@ export const API_CATEGORIES_URL = `${API_BASE_URL}/categories`;
 export const API_ACCOUNTS_URL = `${API_BASE_URL}/accounts`;
 export const API_PERSONS_URL = `${API_BASE_URL}/persons`;
 export const API_TAGS_URL = `${API_BASE_URL}/tags`;
+export const API_AUTH_URL = `${API_BASE_URL}/auth`;
+
+// The refresh token lives in an httpOnly cookie the browser manages on its
+// own — this just makes sure axios actually sends/accepts it cross-origin.
+axios.defaults.withCredentials = true;
+
+// The access token is kept in memory only (never localStorage — that would
+// be readable by any injected script, defeating the point of httpOnly
+// refresh cookies). AuthContext is the only thing that calls setAccessToken;
+// everything else (interceptors below) just reads the current value.
+let accessToken: string | null = null;
+export const setAccessToken = (token: string | null) => {
+  accessToken = token;
+};
+export const getAccessToken = () => accessToken;
+
+// AuthContext registers a handler here so the interceptor can trigger a
+// real logout (clearing user state, redirecting to /login) when a refresh
+// attempt fails — the interceptor itself has no business knowing about
+// React state.
+let onAuthFailure: (() => void) | null = null;
+export const registerAuthFailureHandler = (handler: () => void) => {
+  onAuthFailure = handler;
+};
+
+// The auth-flow endpoints themselves (register/login/refresh/etc.) should
+// never trigger a refresh-and-retry on 401/expired-token — that's their
+// normal failure mode, not a "your session expired mid-request" situation.
+// This must be an explicit allowlist, NOT a blanket `/auth/` substring
+// check: `/auth/me` and `/auth/sessions*` are ordinary authenticated
+// resources behind the same Bearer-auth middleware as everything else, and
+// a substring match would wrongly skip refresh-and-retry for those too.
+const AUTH_FLOW_PATHS = [
+  "/auth/refresh",
+  "/auth/login",
+  "/auth/register",
+  "/auth/logout",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-email",
+];
+const isAuthFlowRoute = (url?: string) =>
+  !!url && AUTH_FLOW_PATHS.some((path) => url.includes(path));
+
+axios.interceptors.request.use((config) => {
+  if (accessToken && !config.url?.includes("/auth/refresh")) {
+    config.headers = config.headers ?? {};
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return config;
+});
+
+// Concurrent requests that all 401 at once (e.g. a page firing several
+// fetches on load with an expired token) must trigger exactly ONE refresh
+// call, not one per request — the rest queue and replay once it resolves.
+let isRefreshing = false;
+let pendingRequests: Array<(token: string | null) => void> = [];
+
+// Every place that needs a fresh session (the 401 interceptor below, and
+// AuthContext's silent restore-on-mount) funnels through this single
+// in-flight promise instead of firing its own `axios.post`. Two benefits:
+// concurrent callers dedupe onto one actual network request, and
+// `waitForPendingRefresh` below lets `logout()` find out whether a refresh
+// is currently rotating the cookie it's about to revoke.
+let refreshPromise: Promise<{ accessToken: string; user: any }> | null = null;
+const performRefresh = () => {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(`${API_AUTH_URL}/refresh`)
+      .then((res) => res.data)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+};
+
+// Awaited by logout() before it revokes the refresh cookie. Without this, a
+// refresh that's already in flight when the user clicks "log out" can
+// rotate the cookie to a brand-new value *after* logout has already
+// revoked the pre-rotation one — leaving a live, unrevoked session the UI
+// has no idea exists. Waiting first guarantees logout always targets
+// whatever cookie value is current by the time it actually runs.
+export const waitForPendingRefresh = (): Promise<unknown> =>
+  refreshPromise ?? Promise.resolve();
+
+axios.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (
+      error.response?.status !== 401 ||
+      isAuthFlowRoute(originalRequest?.url) ||
+      originalRequest._retry
+    ) {
+      return Promise.reject(error);
+    }
+
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        pendingRequests.push((newToken) => {
+          if (!newToken) {
+            reject(error);
+            return;
+          }
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          resolve(axios(originalRequest));
+        });
+      });
+    }
+
+    originalRequest._retry = true;
+    isRefreshing = true;
+
+    try {
+      const data = await performRefresh();
+      setAccessToken(data.accessToken);
+      pendingRequests.forEach((cb) => cb(data.accessToken));
+      pendingRequests = [];
+      originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+      return axios(originalRequest);
+    } catch (refreshError) {
+      pendingRequests.forEach((cb) => cb(null));
+      pendingRequests = [];
+      setAccessToken(null);
+      onAuthFailure?.();
+      return Promise.reject(refreshError);
+    } finally {
+      isRefreshing = false;
+    }
+  }
+);
+
+export const registerRequest = async (data: {
+  name: string;
+  email: string;
+  password: string;
+}) => {
+  const response = await axios.post(`${API_AUTH_URL}/register`, data);
+  return response.data;
+};
+
+export const loginRequest = async (data: {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}) => {
+  const response = await axios.post(`${API_AUTH_URL}/login`, data);
+  return response.data;
+};
+
+export const logoutRequest = async () => {
+  const response = await axios.post(`${API_AUTH_URL}/logout`);
+  return response.data;
+};
+
+export const refreshRequest = async () => {
+  return performRefresh();
+};
+
+export const verifyEmailRequest = async (token: string) => {
+  const response = await axios.get(`${API_AUTH_URL}/verify-email/${token}`);
+  return response.data;
+};
+
+export const forgotPasswordRequest = async (email: string) => {
+  const response = await axios.post(`${API_AUTH_URL}/forgot-password`, { email });
+  return response.data;
+};
+
+export const resetPasswordRequest = async (token: string, password: string) => {
+  const response = await axios.post(`${API_AUTH_URL}/reset-password/${token}`, {
+    password,
+  });
+  return response.data;
+};
+
+export const getMeRequest = async () => {
+  const response = await axios.get(`${API_AUTH_URL}/me`);
+  return response.data;
+};
+
+export const getSessionsRequest = async () => {
+  const response = await axios.get(`${API_AUTH_URL}/sessions`);
+  return response.data;
+};
+
+export const revokeSessionRequest = async (sessionId: string) => {
+  const response = await axios.delete(`${API_AUTH_URL}/sessions/${sessionId}`);
+  return response.data;
+};
 
 export const fetchCategories = async (parentId?: string) => {
   try {
