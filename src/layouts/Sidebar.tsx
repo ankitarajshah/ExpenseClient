@@ -7,6 +7,7 @@ import {
   FileStack,
   PiggyBank,
   Target,
+  Shield,
   X,
   LogOut,
 } from "lucide-react";
@@ -32,6 +33,13 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) =>
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  // Admin link only shown to admins — a non-admin has no entry point into a
+  // page AdminRoute would immediately bounce them out of anyway.
+  const items =
+    user?.role === "admin"
+      ? [...navItems, { to: "/admin", label: "Admin", icon: Shield }]
+      : navItems;
 
   const handleClose = () => {
     onClose();
@@ -117,7 +125,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) =>
           </button>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-3">
-          {navItems.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

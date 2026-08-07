@@ -14,6 +14,7 @@ export const API_TAGS_URL = `${API_BASE_URL}/tags`;
 export const API_AUTH_URL = `${API_BASE_URL}/auth`;
 export const API_BUDGETS_URL = `${API_BASE_URL}/budgets`;
 export const API_GOALS_URL = `${API_BASE_URL}/goals`;
+export const API_ADMIN_URL = `${API_BASE_URL}/admin`;
 
 // The refresh token lives in an httpOnly cookie the browser manages on its
 // own — this just makes sure axios actually sends/accepts it cross-origin.
@@ -442,6 +443,96 @@ export const deleteContribution = async (goalId: string, contributionId: string)
     return response.data;
   } catch (error) {
     console.error("Error deleting contribution:", error);
+    throw error;
+  }
+};
+
+export const fetchAdminUsers = async (params: { page?: number; limit?: number } = {}) => {
+  try {
+    const response = await axios.get(`${API_ADMIN_URL}/users`, { params });
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching admin users:", error);
+    throw error;
+  }
+};
+
+export const getAdminUser = async (userId: string) => {
+  try {
+    const response = await axios.get(`${API_ADMIN_URL}/users/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching admin user:", error);
+    throw error;
+  }
+};
+
+export const changeUserRole = async (userId: string, role: "user" | "admin") => {
+  try {
+    const response = await axios.patch(`${API_ADMIN_URL}/users/${userId}/role`, { role });
+    return response.data.user;
+  } catch (error) {
+    console.error("Error changing user role:", error);
+    throw error;
+  }
+};
+
+export const setUserActive = async (userId: string, isActive: boolean) => {
+  try {
+    const response = await axios.patch(`${API_ADMIN_URL}/users/${userId}/status`, {
+      isActive,
+    });
+    return response.data.user;
+  } catch (error) {
+    console.error("Error setting user active status:", error);
+    throw error;
+  }
+};
+
+export const revokeUserSessions = async (userId: string) => {
+  try {
+    const response = await axios.post(`${API_ADMIN_URL}/users/${userId}/revoke-sessions`);
+    return response.data;
+  } catch (error) {
+    console.error("Error revoking user sessions:", error);
+    throw error;
+  }
+};
+
+export const fetchSettings = async () => {
+  try {
+    const response = await axios.get(`${API_ADMIN_URL}/settings`);
+    return response.data.settings;
+  } catch (error) {
+    console.error("Error fetching settings:", error);
+    throw error;
+  }
+};
+
+export const updateSetting = async (key: string, value: boolean | number | string) => {
+  try {
+    const response = await axios.patch(`${API_ADMIN_URL}/settings/${key}`, { value });
+    return response.data.setting;
+  } catch (error) {
+    console.error("Error updating setting:", error);
+    throw error;
+  }
+};
+
+export const fetchAuditLogs = async (
+  params: {
+    page?: number;
+    limit?: number;
+    actorUserId?: string;
+    action?: string;
+    targetType?: string;
+  } = {}
+) => {
+  try {
+    const response = await axios.get(`${API_ADMIN_URL}/audit-logs`, { params });
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching audit logs:", error);
     throw error;
   }
 };

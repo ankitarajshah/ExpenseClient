@@ -12,6 +12,8 @@ import TransactionList from "./pages/TransactionList";
 import TransactionForm from "./pages/TransactionForm";
 import BudgetList from "./pages/BudgetList";
 import GoalList from "./pages/GoalList";
+import AdminPanel from "./pages/admin/AdminPanel";
+import AdminRoute from "./components/AdminRoute";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import axios from "axios";
@@ -274,7 +276,8 @@ const AuthenticatedApp: React.FC = () => {
       pathname.startsWith("/transaction-form") ||
       pathname.startsWith("/bulkInsert") ||
       pathname.startsWith("/budgets") ||
-      pathname.startsWith("/goals");
+      pathname.startsWith("/goals") ||
+      pathname.startsWith("/admin");
 
     setShowTabs(!isFormPage);
     setIsInFormMode(isFormPage);
@@ -386,7 +389,8 @@ const AuthenticatedApp: React.FC = () => {
           location.pathname.startsWith("/transaction-form") ||
           location.pathname.startsWith("/bulkInsert") ||
           location.pathname.startsWith("/budgets") ||
-          location.pathname.startsWith("/goals");
+          location.pathname.startsWith("/goals") ||
+          location.pathname.startsWith("/admin");
 
         if (!isFormPage) {
           setShowSearch(true);
@@ -451,6 +455,14 @@ const AuthenticatedApp: React.FC = () => {
 
         <Route path="/budgets" element={<BudgetList />} />
         <Route path="/goals" element={<GoalList />} />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminPanel />
+            </AdminRoute>
+          }
+        />
 
         <Route
           path="/bulkInsert"
