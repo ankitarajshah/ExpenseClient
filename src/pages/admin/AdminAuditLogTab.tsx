@@ -5,6 +5,7 @@ import LoadingState from "../../components/LoadingState";
 import EmptyState from "../../components/EmptyState";
 import PaginationControls from "../../components/PaginationControls";
 import { fetchAuditLogs } from "../../services/api";
+import { humanizeAction } from "./actionLabels";
 
 type AuditLogEntry = {
   id: string;
@@ -103,7 +104,9 @@ const AdminAuditLogTab: React.FC = () => {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant="outline">{log.action}</Badge>
+                    <Badge variant="outline" title={log.action}>
+                      {humanizeAction(log.action)}
+                    </Badge>
                   </td>
                   <td className="px-4 py-3 text-muted">
                     {log.targetType ? `${log.targetType}: ${log.targetId}` : "—"}
