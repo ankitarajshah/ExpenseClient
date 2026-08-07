@@ -48,11 +48,31 @@ const bucketUsersByDay = (users: AdminUser[], totalItems: number) => {
     counts.set(day, (counts.get(day) ?? 0) + 1);
   });
   const sortedDays = Array.from(counts.keys()).sort();
-  let cumulative = Math.max(totalItems - users.length, 0);
-  return sortedDays.map((day) => {
+  const baseline = Math.max(totalItems - users.length, 0);
+  let cumulative = baseline;
+  const points = sortedDays.map((day) => {
     cumulative += counts.get(day)!;
     return { date: day, users: cumulative };
   });
+
+  // An AreaChart with a single point has nothing to draw a line/area
+  // between — it renders as a bare floating dot, which reads as broken
+  // rather than as "everyone signed up on the same day" (a genuinely
+  // common case for this app's real data). Prepending a synthetic
+  // day-before point at the pre-existing baseline count always gives the
+  // chart a rising line to draw, and stays honest since it's exactly the
+  // count that existed before the first plotted day.
+  if (points.length > 0) {
+    // Pure UTC arithmetic on the y/m/d components — `new Date("YYYY-MM-DD")`
+    // parses as UTC midnight, but `.setDate()`/`.getDate()` operate in the
+    // browser's local timezone, so mixing them here would silently land on
+    // the wrong day for anyone west of UTC.
+    const [year, month, day] = points[0].date.split("-").map(Number);
+    const priorDate = new Date(Date.UTC(year, month - 1, day - 1));
+    points.unshift({ date: priorDate.toISOString().slice(0, 10), users: baseline });
+  }
+
+  return points;
 };
 
 const bucketLogsByAction = (logs: AuditLogEntry[]) => {
