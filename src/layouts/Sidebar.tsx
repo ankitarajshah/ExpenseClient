@@ -1,6 +1,15 @@
 import React, { useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { Wallet, Receipt, PlusCircle, FileStack, PiggyBank, X, LogOut } from "lucide-react";
+import {
+  Wallet,
+  Receipt,
+  PlusCircle,
+  FileStack,
+  PiggyBank,
+  Target,
+  X,
+  LogOut,
+} from "lucide-react";
 import { cn } from "lib/utils";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -15,6 +24,7 @@ const navItems = [
   { to: "/transaction-form", label: "Add Transaction", icon: PlusCircle },
   { to: "/bulkInsert", label: "Bulk Insert", icon: FileStack },
   { to: "/budgets", label: "Budgets", icon: PiggyBank },
+  { to: "/goals", label: "Goals", icon: Target },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) => {

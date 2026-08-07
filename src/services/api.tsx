@@ -13,6 +13,7 @@ export const API_PERSONS_URL = `${API_BASE_URL}/persons`;
 export const API_TAGS_URL = `${API_BASE_URL}/tags`;
 export const API_AUTH_URL = `${API_BASE_URL}/auth`;
 export const API_BUDGETS_URL = `${API_BASE_URL}/budgets`;
+export const API_GOALS_URL = `${API_BASE_URL}/goals`;
 
 // The refresh token lives in an httpOnly cookie the browser manages on its
 // own — this just makes sure axios actually sends/accepts it cross-origin.
@@ -351,6 +352,96 @@ export const deleteBudget = async (budgetId: string) => {
     return response.data;
   } catch (error) {
     console.error("Error deleting budget:", error);
+    throw error;
+  }
+};
+
+export const fetchGoals = async () => {
+  try {
+    const response = await axios.get(API_GOALS_URL);
+    return response.data.goals;
+  } catch (error) {
+    console.error("Error fetching goals:", error);
+    throw error;
+  }
+};
+
+export const fetchGoal = async (goalId: string) => {
+  try {
+    const response = await axios.get(`${API_GOALS_URL}/${goalId}`);
+    return response.data.goal;
+  } catch (error) {
+    console.error("Error fetching goal:", error);
+    throw error;
+  }
+};
+
+export const createGoal = async (goalData: {
+  name: string;
+  targetAmount: number;
+  targetDate?: string | null;
+}) => {
+  try {
+    const response = await axios.post(API_GOALS_URL, goalData);
+    return response.data.goal;
+  } catch (error) {
+    console.error("Error creating goal:", error);
+    throw error;
+  }
+};
+
+export const updateGoal = async (
+  goalId: string,
+  goalData: Partial<{
+    name: string;
+    targetAmount: number;
+    targetDate: string | null;
+    isActive: boolean;
+  }>
+) => {
+  try {
+    const response = await axios.patch(`${API_GOALS_URL}/${goalId}`, goalData);
+    return response.data.goal;
+  } catch (error) {
+    console.error("Error updating goal:", error);
+    throw error;
+  }
+};
+
+export const deleteGoal = async (goalId: string) => {
+  try {
+    const response = await axios.delete(`${API_GOALS_URL}/${goalId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting goal:", error);
+    throw error;
+  }
+};
+
+export const addContribution = async (
+  goalId: string,
+  contributionData: { amount: number; date?: string; note?: string | null }
+) => {
+  try {
+    const response = await axios.post(
+      `${API_GOALS_URL}/${goalId}/contributions`,
+      contributionData
+    );
+    return response.data.contribution;
+  } catch (error) {
+    console.error("Error adding contribution:", error);
+    throw error;
+  }
+};
+
+export const deleteContribution = async (goalId: string, contributionId: string) => {
+  try {
+    const response = await axios.delete(
+      `${API_GOALS_URL}/${goalId}/contributions/${contributionId}`
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting contribution:", error);
     throw error;
   }
 };
