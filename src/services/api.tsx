@@ -12,6 +12,7 @@ export const API_ACCOUNTS_URL = `${API_BASE_URL}/accounts`;
 export const API_PERSONS_URL = `${API_BASE_URL}/persons`;
 export const API_TAGS_URL = `${API_BASE_URL}/tags`;
 export const API_AUTH_URL = `${API_BASE_URL}/auth`;
+export const API_BUDGETS_URL = `${API_BASE_URL}/budgets`;
 
 // The refresh token lives in an httpOnly cookie the browser manages on its
 // own — this just makes sure axios actually sends/accepts it cross-origin.
@@ -297,5 +298,59 @@ export const createNewAccount = async (name: string, accNumber: string) => {
   } catch (error) {
     console.error("Error creating account:", error);
     throw new Error("Failed to create account");
+  }
+};
+
+export const fetchBudgets = async () => {
+  try {
+    const response = await axios.get(API_BUDGETS_URL);
+    return response.data.budgets;
+  } catch (error) {
+    console.error("Error fetching budgets:", error);
+    throw error;
+  }
+};
+
+export const createBudget = async (budgetData: {
+  name: string;
+  amount: number;
+  period: "weekly" | "monthly" | "yearly";
+  categoryId?: string | null;
+}) => {
+  try {
+    const response = await axios.post(API_BUDGETS_URL, budgetData);
+    return response.data.budget;
+  } catch (error) {
+    console.error("Error creating budget:", error);
+    throw error;
+  }
+};
+
+export const updateBudget = async (
+  budgetId: string,
+  budgetData: Partial<{
+    name: string;
+    amount: number;
+    period: "weekly" | "monthly" | "yearly";
+    categoryId: string | null;
+    isActive: boolean;
+  }>
+) => {
+  try {
+    const response = await axios.patch(`${API_BUDGETS_URL}/${budgetId}`, budgetData);
+    return response.data.budget;
+  } catch (error) {
+    console.error("Error updating budget:", error);
+    throw error;
+  }
+};
+
+export const deleteBudget = async (budgetId: string) => {
+  try {
+    const response = await axios.delete(`${API_BUDGETS_URL}/${budgetId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting budget:", error);
+    throw error;
   }
 };

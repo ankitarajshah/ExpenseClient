@@ -10,6 +10,7 @@ import {
 import { useTab } from "./contexts/TabContext";
 import TransactionList from "./pages/TransactionList";
 import TransactionForm from "./pages/TransactionForm";
+import BudgetList from "./pages/BudgetList";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import axios from "axios";
@@ -270,7 +271,8 @@ const AuthenticatedApp: React.FC = () => {
 
     const isFormPage =
       pathname.startsWith("/transaction-form") ||
-      pathname.startsWith("/bulkInsert");
+      pathname.startsWith("/bulkInsert") ||
+      pathname.startsWith("/budgets");
 
     setShowTabs(!isFormPage);
     setIsInFormMode(isFormPage);
@@ -380,7 +382,8 @@ const AuthenticatedApp: React.FC = () => {
       onSearch={() => {
         const isFormPage =
           location.pathname.startsWith("/transaction-form") ||
-          location.pathname.startsWith("/bulkInsert");
+          location.pathname.startsWith("/bulkInsert") ||
+          location.pathname.startsWith("/budgets");
 
         if (!isFormPage) {
           setShowSearch(true);
@@ -442,6 +445,8 @@ const AuthenticatedApp: React.FC = () => {
           }
         />
         <Route path="/" element={<Navigate to="/all" />} />
+
+        <Route path="/budgets" element={<BudgetList />} />
 
         <Route
           path="/bulkInsert"
