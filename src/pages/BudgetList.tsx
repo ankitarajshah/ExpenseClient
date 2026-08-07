@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { toast } from "react-toastify";
 import { motion } from "framer-motion";
 import { PiggyBank, Pencil, Power, Trash2, Plus } from "lucide-react";
@@ -37,6 +38,13 @@ const progressBarColor = (percentUsed: number) => {
   return "bg-success";
 };
 
+const extractErrorMessage = (error: unknown, fallback: string): string => {
+  if (axios.isAxiosError(error) && error.response) {
+    return error.response.data?.message || fallback;
+  }
+  return fallback;
+};
+
 const BudgetList: React.FC = () => {
   const [budgets, setBudgets] = useState<BudgetWithProgress[]>([]);
   const [categoryNames, setCategoryNames] = useState<Record<string, string>>({});
@@ -46,6 +54,12 @@ const BudgetList: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [deletingBudget, setDeletingBudget] = useState<BudgetWithProgress | null>(null);
+  // Tracks in-flight toggle/delete requests so a double-click can't fire two
+  // requests for the same budget (e.g. a second DELETE landing on an
+  // already-deleted row and surfacing a confusing "failed" toast for what
+  // was actually a successful first delete).
+  const [pendingBudgetId, setPendingBudgetId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -101,26 +115,32 @@ const BudgetList: React.FC = () => {
   };
 
   const handleToggleActive = async (budget: BudgetWithProgress) => {
+    if (pendingBudgetId) return;
+    setPendingBudgetId(budget.id);
     try {
       const updated = await updateBudget(budget.id, { isActive: !budget.isActive });
       await refetchBudgets();
       toast.success(updated.isActive ? "Budget activated." : "Budget deactivated.");
     } catch (err) {
       console.error("Error toggling budget status:", err);
-      toast.error("Failed to update budget status.");
+      toast.error(extractErrorMessage(err, "Failed to update budget status."));
+    } finally {
+      setPendingBudgetId(null);
     }
   };
 
   const handleDelete = async () => {
-    if (!deletingBudget) return;
+    if (!deletingBudget || deleting) return;
+    setDeleting(true);
     try {
       await deleteBudget(deletingBudget.id);
       setBudgets((prev) => prev.filter((b) => b.id !== deletingBudget.id));
       toast.success("Budget deleted successfully!");
     } catch (err) {
       console.error("Error deleting budget:", err);
-      toast.error("Failed to delete budget.");
+      toast.error(extractErrorMessage(err, "Failed to delete budget."));
     } finally {
+      setDeleting(false);
       setDeletingBudget(null);
     }
   };
@@ -214,6 +234,7 @@ const BudgetList: React.FC = () => {
                             size="icon"
                             className="h-8 w-8"
                             onClick={() => handleToggleActive(budget)}
+                            disabled={pendingBudgetId === budget.id}
                             title={budget.isActive ? "Deactivate" : "Activate"}
                             aria-label={budget.isActive ? "Deactivate budget" : "Activate budget"}
                           >
@@ -250,7 +271,10 @@ const BudgetList: React.FC = () => {
       <Dialog
         open={!!deletingBudget}
         onOpenChange={(open) => {
-          if (!open) setDeletingBudget(null);
+          // Ignored while a delete is in flight (Escape/backdrop/the dialog's
+          // own X button all route through here) — same reasoning as
+          // BudgetForm not letting itself be dismissed mid-save.
+          if (!open && !deleting) setDeletingBudget(null);
         }}
       >
         <DialogContent>
@@ -261,11 +285,15 @@ const BudgetList: React.FC = () => {
             Are you sure you want to delete "{deletingBudget?.name}"? This cannot be undone.
           </p>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setDeletingBudget(null)}>
+            <Button
+              variant="secondary"
+              onClick={() => setDeletingBudget(null)}
+              disabled={deleting}
+            >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete}>
-              Delete
+            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+              {deleting ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>

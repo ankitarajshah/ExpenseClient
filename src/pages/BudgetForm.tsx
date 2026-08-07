@@ -98,8 +98,18 @@ const BudgetForm: React.FC<BudgetFormProps> = ({ open, onOpenChange, budget, onS
     }
   };
 
+  // Radix's own dismiss paths (Escape, backdrop click, the dialog's built-in
+  // X button) all call onOpenChange directly, bypassing the `disabled`
+  // Cancel button below — without this guard, dismissing mid-save lets a
+  // still-in-flight request's `onSaved`/`onOpenChange(false)` fire later and
+  // clobber whatever the user has since opened this same dialog for.
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && saving) return;
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{budget ? "Edit budget" : "Add budget"}</DialogTitle>
