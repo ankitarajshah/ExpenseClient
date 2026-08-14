@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { motion } from "framer-motion";
 import { PiggyBank, Pencil, Power, Trash2, Plus } from "lucide-react";
@@ -15,7 +14,13 @@ import {
 } from "../components/ui/dialog";
 import LoadingState from "../components/LoadingState";
 import EmptyState from "../components/EmptyState";
-import { fetchBudgets, fetchCategories, updateBudget, deleteBudget } from "../services/api";
+import {
+  fetchBudgets,
+  fetchCategories,
+  updateBudget,
+  deleteBudget,
+  extractErrorMessage,
+} from "../services/api";
 import BudgetForm, { Budget } from "./BudgetForm";
 
 type BudgetWithProgress = Budget & {
@@ -36,13 +41,6 @@ const progressBarColor = (percentUsed: number) => {
   if (percentUsed >= 100) return "bg-danger";
   if (percentUsed >= 75) return "bg-warning";
   return "bg-success";
-};
-
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error) && error.response) {
-    return error.response.data?.message || fallback;
-  }
-  return fallback;
 };
 
 const BudgetList: React.FC = () => {

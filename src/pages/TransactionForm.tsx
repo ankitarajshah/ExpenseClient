@@ -8,6 +8,7 @@ import CategoryManager from "../components/CategoryManager/CategoryManager";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Select from "react-select";
+import type { SingleValue, MultiValue } from "react-select";
 import { useNavigate, useParams } from "react-router-dom";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -18,7 +19,6 @@ import {
   API_ACCOUNTS_URL,
   API_PERSONS_URL,
   API_TAGS_URL,
-  API_CATEGORIES_URL,
 } from "../services/api";
 
 type Account = {
@@ -39,6 +39,15 @@ type Tag = {
   updatedAt?: string;
 };
 
+// react-select option shapes — each select either returns an existing
+// option (`value`/`label` set) or a freshly-typed new one (`label` set,
+// `__isNew__` true), so `tags`/`accountId`/`personId` in FormData below
+// actually hold these objects, not plain id strings.
+type TagOption = { value?: string; label?: string; id?: string; __isNew__?: boolean };
+type PersonOption = { value?: string; label?: string; __isNew__?: boolean };
+type AccountOption = { value?: string; label?: string; __isNew__?: boolean };
+type TransactionTypeOption = { value: string; label: string };
+
 type FormData = {
   title: string;
   amount: number | null | undefined;
@@ -46,7 +55,7 @@ type FormData = {
   categoryId: string | null;
   date: string;
   transactionType: string | null;
-  tags: string[];
+  tags: readonly TagOption[];
   accountId: string | null;
   personId: string | null;
 };
@@ -84,7 +93,6 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const navigate = useNavigate();
 
-  const [categories, setCategories] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [persons, setPersons] = useState<Person[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -105,18 +113,15 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [accountsData, personsData, tagsData, categoriesData] =
-          await Promise.all([
-            axios.get(API_ACCOUNTS_URL),
-            axios.get(API_PERSONS_URL),
-            axios.get(API_TAGS_URL),
-            axios.get(API_CATEGORIES_URL),
-          ]);
+        const [accountsData, personsData, tagsData] = await Promise.all([
+          axios.get(API_ACCOUNTS_URL),
+          axios.get(API_PERSONS_URL),
+          axios.get(API_TAGS_URL),
+        ]);
 
         setAccounts(accountsData.data);
         setPersons(personsData.data);
         setTags(tagsData.data);
-        setCategories(categoriesData.data);
 
         if (transactionId) {
           const transactionResponse = await axios.get(
@@ -134,14 +139,14 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
               transactionType: transaction.transactionType,
               tags:
                 transaction?.tags?.length > 0
-                  ? transaction?.tags?.map((d: any) => ({
+                  ? transaction?.tags?.map((d: Tag) => ({
                       value: d?.id,
                       label: d?.title,
                     }))
                   : [],
               accountId: transaction.accountId,
               personId: transaction.personId,
-              status: "completed",
+              status: transaction.status,
             });
           } else {
             toast.error("No transaction found");
@@ -168,16 +173,16 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
     }));
   };
 
-  const handleTagSelectChange = async (selected: any = []) => {
+  const handleTagSelectChange = async (selected: MultiValue<TagOption> = []) => {
     try {
-      if (selected?.some((d: any) => d?.__isNew__)) {
+      if (selected?.some((d) => d?.__isNew__)) {
         const responses = await axios.post(API_TAGS_URL, {
-          title: selected?.find((d: any) => d?.__isNew__)?.label,
+          title: selected?.find((d) => d?.__isNew__)?.label,
         });
         if (responses?.data) {
           const updated = {
             ...formData,
-            tags: selected?.map((item: any, index: any) => {
+            tags: selected?.map((item) => {
               if (item?.__isNew__) {
                 return {
                   label: responses?.data?.title,
@@ -208,7 +213,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       setError("An unexpected error occurred while updating tags.");
     }
   };
-  const handlePersonSelectChange = async (selected: any) => {
+  const handlePersonSelectChange = async (selected: SingleValue<PersonOption>) => {
     try {
       if (selected?.__isNew__) {
         const response = await axios.post(API_PERSONS_URL, {
@@ -216,11 +221,6 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         });
 
         if (response?.data) {
-          const newPerson = {
-            label: response.data.name,
-            value: response.data.id,
-          };
-
           setPersons((prev) => [
             ...prev,
             { name: response.data.name, id: response.data.id },
@@ -242,14 +242,14 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
     }
   };
 
-  const handleTypeChange = (selectedOption: any) => {
+  const handleTypeChange = (selectedOption: SingleValue<TransactionTypeOption>) => {
     setFormData({
       ...formData,
       transactionType: selectedOption ? selectedOption.value : "",
     });
   };
 
-  const handleAccountSelectChange = async (selected: any) => {
+  const handleAccountSelectChange = async (selected: SingleValue<AccountOption>) => {
     try {
       if (selected?.__isNew__) {
         const accNumber = prompt(
@@ -257,7 +257,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         );
 
         if (!accNumber) {
-          alert("Account number is required.");
+          toast.error("Account number is required.");
 
           return;
         }
@@ -268,11 +268,6 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         });
 
         if (response?.data) {
-          const newAccount = {
-            label: response.data.name,
-            value: response.data.id,
-          };
-
           setAccounts((prev) => [
             ...prev,
             {
@@ -311,7 +306,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       toast.error("Category and Subcategory is required.");
       return;
     }
-    if (!formData.amount) {
+    if (!formData.amount || Number(formData.amount) <= 0) {
       toast.error("Amount should be grater than 0.");
       return;
     }
@@ -328,7 +323,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         ? `${API_TRANSACTIONS_URL}/${transactionId}`
         : API_TRANSACTIONS_URL;
 
-      const response = await axios[method](url, {
+      await axios[method](url, {
         title: formData.title,
         amount: formData.amount,
         categoryId: formData.categoryId,
@@ -365,12 +360,16 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       setShowTabs(true);
     } catch (error) {
       console.error("Error submitting transaction:", error);
+      // Every other form in the app (Budget/Goal/Account) toasts on save
+      // failure — this only set the inline banner below, so a failed save
+      // here was easy to miss if the banner scrolled out of view.
       if (axios.isAxiosError(error) && error.response) {
-        setError(
-          `Failed to submit transaction: ${error.response.data.message}`
-        );
+        const message = `Failed to submit transaction: ${error.response.data.message}`;
+        setError(message);
+        toast.error(message);
       } else {
         setError("Failed to submit transaction.");
+        toast.error("Failed to submit transaction.");
       }
     } finally {
       setLoading(false);
@@ -588,9 +587,9 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
                   classNamePrefix="rs"
                   aria-label="Select or create tags"
                   isMulti
-                  options={(tags as any)?.map((tag: any) => ({
-                    label: tag?.title,
-                    value: tag?.id,
+                  options={tags.map((tag) => ({
+                    label: tag.title,
+                    value: tag.id,
                   }))}
                   value={formData?.tags}
                   onChange={(selected) => {

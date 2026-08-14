@@ -2,11 +2,14 @@ import React, { useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Wallet,
+  LayoutDashboard,
   Receipt,
   PlusCircle,
   FileStack,
   PiggyBank,
   Target,
+  Landmark,
+  Settings,
   Shield,
   X,
   LogOut,
@@ -21,11 +24,14 @@ interface SidebarProps {
 }
 
 const navItems = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/all", label: "All Transactions", icon: Receipt },
   { to: "/transaction-form", label: "Add Transaction", icon: PlusCircle },
   { to: "/bulkInsert", label: "Bulk Insert", icon: FileStack },
+  { to: "/accounts", label: "Accounts", icon: Landmark },
   { to: "/budgets", label: "Budgets", icon: PiggyBank },
   { to: "/goals", label: "Goals", icon: Target },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) => {
@@ -107,7 +113,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) =>
       >
         <div className="flex items-center justify-between px-5 py-5">
           <NavLink
-            to="/all"
+            to="/"
             className="flex items-center gap-2 text-lg font-bold text-primary"
             onClick={handleClose}
           >
@@ -129,6 +135,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onClose, triggerRef }) =>
             <NavLink
               key={to}
               to={to}
+              end={to === "/"}
               onClick={handleClose}
               className={({ isActive }) =>
                 cn(

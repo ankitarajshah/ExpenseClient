@@ -5,13 +5,15 @@ import {
   useNavigate,
   NavLink,
   useLocation,
-  Navigate,
 } from "react-router-dom";
 import { useTab } from "./contexts/TabContext";
+import Dashboard from "./pages/Dashboard";
 import TransactionList from "./pages/TransactionList";
 import TransactionForm from "./pages/TransactionForm";
+import AccountList from "./pages/AccountList";
 import BudgetList from "./pages/BudgetList";
 import GoalList from "./pages/GoalList";
+import SettingsPanel from "./pages/SettingsPanel";
 import AdminPanel from "./pages/admin/AdminPanel";
 import AdminRoute from "./components/AdminRoute";
 import { ToastContainer, toast } from "react-toastify";
@@ -164,18 +166,23 @@ const AuthenticatedApp: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const updatePagination = (
-    tab: TabNames,
-    data: Partial<typeof INITIAL_PAGINATION>
-  ) => {
-    setPagination((prev) => ({
-      ...prev,
-      [tab]: {
-        ...prev[tab],
-        ...data,
-      },
-    }));
-  };
+  // useCallback with an empty dependency array — it only closes over
+  // setPagination (a stable setState setter), so it never actually needs to
+  // change. Without this it was a fresh function every render, which in turn
+  // made every callback that listed it as a dependency (fetchTransactions
+  // below) recreate itself every render too, for no benefit.
+  const updatePagination = useCallback(
+    (tab: TabNames, data: Partial<typeof INITIAL_PAGINATION>) => {
+      setPagination((prev) => ({
+        ...prev,
+        [tab]: {
+          ...prev[tab],
+          ...data,
+        },
+      }));
+    },
+    []
+  );
 
   const fetchTransactions = useCallback(
     async (tab: TabNames, page: number, query: string = ""): Promise<boolean> => {
@@ -264,6 +271,7 @@ const AuthenticatedApp: React.FC = () => {
     // `activeTab` isn't read in the body above — `navigate` (stable per
     // router instance) and `setActiveTab` (a raw useState setter) don't
     // need to be listed either, since neither is ever recreated.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
   useEffect(() => {
@@ -273,10 +281,13 @@ const AuthenticatedApp: React.FC = () => {
     const validTabs: TabNames[] = ["all", "pending", "completed", "later"];
 
     const isFormPage =
+      pathname === "/" ||
       pathname.startsWith("/transaction-form") ||
       pathname.startsWith("/bulkInsert") ||
       pathname.startsWith("/budgets") ||
       pathname.startsWith("/goals") ||
+      pathname.startsWith("/accounts") ||
+      pathname.startsWith("/settings") ||
       pathname.startsWith("/admin");
 
     setShowTabs(!isFormPage);
@@ -386,10 +397,13 @@ const AuthenticatedApp: React.FC = () => {
     <AppShell
       onSearch={() => {
         const isFormPage =
+          location.pathname === "/" ||
           location.pathname.startsWith("/transaction-form") ||
           location.pathname.startsWith("/bulkInsert") ||
           location.pathname.startsWith("/budgets") ||
           location.pathname.startsWith("/goals") ||
+          location.pathname.startsWith("/accounts") ||
+          location.pathname.startsWith("/settings") ||
           location.pathname.startsWith("/admin");
 
         if (!isFormPage) {
@@ -451,10 +465,12 @@ const AuthenticatedApp: React.FC = () => {
             />
           }
         />
-        <Route path="/" element={<Navigate to="/all" />} />
+        <Route path="/" element={<Dashboard />} />
 
+        <Route path="/accounts" element={<AccountList />} />
         <Route path="/budgets" element={<BudgetList />} />
         <Route path="/goals" element={<GoalList />} />
+        <Route path="/settings" element={<SettingsPanel />} />
         <Route
           path="/admin"
           element={

@@ -90,7 +90,7 @@ const BulkInsertForm: React.FC<BulkInsertFormProps> = ({
     }
 
     try {
-      const response = await axios.post(`${API_TRANSACTIONS_URL}/bulk`, {
+      await axios.post(`${API_TRANSACTIONS_URL}/bulk`, {
         transactions,
       });
 

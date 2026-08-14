@@ -23,18 +23,34 @@ interface TabProviderProps {
 }
 
 export const TabProvider: React.FC<TabProviderProps> = ({ children }) => {
-  const savedTab = (localStorage.getItem("activeTab") as TabNames) || "pending";
+  // Unlike savedPage below, this used to trust localStorage's raw value with
+  // no validation — a stale value from an older app version (or a manual
+  // edit) that isn't one of the 4 known tab names would flow straight into
+  // `pagination[activeTab]` in App.tsx, which is `undefined` for an unknown
+  // key, and destructuring its fields throws, crashing to a white screen.
+  const rawSavedTab = localStorage.getItem("activeTab");
+  const savedTab: TabNames = (TAB_NAMES as readonly string[]).includes(
+    rawSavedTab ?? ""
+  )
+    ? (rawSavedTab as TabNames)
+    : "pending";
 
-  const isValidSavedPage = (data: any): data is { [key in TabNames]: number } =>
+  const isValidSavedPage = (data: unknown): data is { [key in TabNames]: number } =>
     typeof data === "object" &&
-    TAB_NAMES.every((key) => typeof data[key] === "number");
+    data !== null &&
+    TAB_NAMES.every((key) => typeof (data as Record<string, unknown>)[key] === "number");
 
+  // sessionStorage, not localStorage — keeps your place while switching tabs
+  // during one visit (e.g. Pending page 2 stays put if you check Goals and
+  // come back), but a fresh app start (new tab/window, or the previous one
+  // closed) always begins on page 1 instead of resuming wherever a session
+  // from days ago left off.
   const savedPage = (() => {
     try {
-      const data = JSON.parse(localStorage.getItem("tabPages") || "{}");
+      const data = JSON.parse(sessionStorage.getItem("tabPages") || "{}");
       if (isValidSavedPage(data)) return data;
     } catch (error) {
-      console.error("Error reading tabPages from localStorage", error);
+      console.error("Error reading tabPages from sessionStorage", error);
     }
     return TAB_NAMES.reduce(
       (acc, tab) => ({ ...acc, [tab]: 1 }),
@@ -55,9 +71,9 @@ export const TabProvider: React.FC<TabProviderProps> = ({ children }) => {
 
   useEffect(() => {
     try {
-      localStorage.setItem("tabPages", JSON.stringify(page));
+      sessionStorage.setItem("tabPages", JSON.stringify(page));
     } catch (error) {
-      console.error("Error saving tabPages to localStorage", error);
+      console.error("Error saving tabPages to sessionStorage", error);
     }
   }, [page]);
 

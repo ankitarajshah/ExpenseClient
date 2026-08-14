@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { fetchCategories, createCategory } from "../../services/api";
+import { fetchCategories, createCategory, extractErrorMessage } from "../../services/api";
 import CreatableSelect from "react-select/creatable";
+import type { SingleValue } from "react-select";
 
 interface Category {
   id: string;
@@ -10,6 +11,8 @@ interface Category {
   parentId: string | null;
   level: number;
 }
+
+type CategoryOption = { value: string; label?: string };
 
 interface CategoryManagerProps {
   onSelectCategory: (selectedCategoryId: string | null) => void;
@@ -120,12 +123,13 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
       toast.success("Category created successfully!");
     } catch (error) {
       console.error("Error creating category:", error);
+      toast.error(extractErrorMessage(error, "Failed to create category."));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleParentCategorySelection = (selected: any) => {
+  const handleParentCategorySelection = (selected: SingleValue<CategoryOption>) => {
     const selectedId = selected?.value || null;
     // if (!selectedId) {
     //   toast.error("Category is required");
@@ -137,7 +141,7 @@ const CategoryManager: React.FC<CategoryManagerProps> = ({
     onSelectCategory(null);
   };
 
-  const handleCategorySelection = (selected: any) => {
+  const handleCategorySelection = (selected: SingleValue<CategoryOption>) => {
     const selectedId = selected?.value || null;
     setSubCategory(selectedId);
     if (!selectedId) {

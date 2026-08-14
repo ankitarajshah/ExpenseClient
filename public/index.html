@@ -8,6 +8,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#000000" />
   <meta name="description" content="Web site created using create-react-app" />
+  <!--
+      Password-reset and email-verification links carry a single-use secret
+      token in the URL path (/reset-password/:token, /verify-email/:token).
+      Without this, that token would be sent to any third-party subresource
+      (analytics, fonts, ads) loaded on those pages via the Referer header —
+      this stops the browser from sending it anywhere, including same-site.
+    -->
+  <meta name="referrer" content="no-referrer" />
 
   <!--
       manifest.json provides metadata used when your web app is installed on a

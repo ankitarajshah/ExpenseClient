@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import {
   Card,
@@ -14,19 +13,12 @@ import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Button } from "../../components/ui/button";
 import LoadingState from "../../components/LoadingState";
-import { fetchSettings, updateSetting } from "../../services/api";
+import { fetchSettings, updateSetting, extractErrorMessage } from "../../services/api";
 
 type Setting = {
   key: string;
   value: boolean | number | string;
   description: string | null;
-};
-
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error) && error.response) {
-    return error.response.data?.message || fallback;
-  }
-  return fallback;
 };
 
 const SETTING_META: Record<string, { title: string; description: string }> = {

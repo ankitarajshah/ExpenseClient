@@ -13,6 +13,12 @@ type OptionType = {
   value: string;
 };
 
+type Category = {
+  id: string;
+  name: string;
+  parentId: string | null;
+};
+
 // Formats a Date using its local calendar-date parts (YYYY-MM-DD), as
 // opposed to `toISOString()` which converts through UTC first and can shift
 // the date by a day depending on the user's timezone offset.
@@ -68,7 +74,7 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
   );
 
   const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
     const fetchCategoriesAndSubcategories = async () => {
@@ -134,7 +140,8 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     setFilters(filters.filter((_, i) => i !== index));
   };
 
-  const handleFieldChange = (index: number, selected: any) => {
+  const handleFieldChange = (index: number, selected: SingleValue<OptionType>) => {
+    if (!selected) return;
     setFilters((prevFilters) => {
       return prevFilters.map((filter, i) => {
         if (i !== index) return filter;
@@ -165,7 +172,8 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     });
   };
 
-  const handleOperatorChange = (index: number, selected: any) => {
+  const handleOperatorChange = (index: number, selected: SingleValue<OptionType>) => {
+    if (!selected) return;
     setFilters((prevFilters) =>
       prevFilters.map((filter, i) =>
         i === index ? { ...filter, operator: selected.value } : filter
@@ -173,7 +181,10 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     );
   };
 
-  const handleCategoryOrSubcategoryChange = (index: number, selected: any) => {
+  const handleCategoryOrSubcategoryChange = (
+    index: number,
+    selected: SingleValue<OptionType>
+  ) => {
     setFilters((prevFilters) =>
       prevFilters.map((filter, i) =>
         i === index
@@ -198,10 +209,14 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
       return;
     }
 
-    // Sanitize input to prevent SQL injection
+    // NOT a security boundary — the browser is untrusted, so anyone can call
+    // the API directly and skip this entirely. Real protection against
+    // injection has to be server-side (parameterized queries / an ORM that
+    // never string-concatenates raw SQL). This just strips characters that
+    // would otherwise look odd in a search field, for UX only.
     const sanitizedFilters = filters.map((filter) => ({
       ...filter,
-      value: filter.value.replace(/['";<>\-\-]/g, ""), // More complete sanitization
+      value: filter.value.replace(/['";<>-]/g, ""),
     }));
 
     const today = new Date();
@@ -297,7 +312,7 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
       handleSearch();
     }
   };
-  const categoryOptions = categories.reduce((acc, category) => {
+  const categoryOptions = categories.reduce<OptionType[]>((acc, category) => {
     if (category.parentId) {
       acc.push({ label: category.name, value: category.id });
     }
@@ -305,14 +320,14 @@ const TransactionFilter: React.FC<TransactionFilterProps> = ({
     return acc;
   }, []);
 
-  const parentCategoryOptions = categories.reduce((acc, category) => {
+  const parentCategoryOptions = categories.reduce<OptionType[]>((acc, category) => {
     if (category.parentId) {
       const parentCategory = categories.find(
         (cat) => cat.id === category.parentId
       );
       if (
         parentCategory &&
-        !acc.some((item: { value: any }) => item.value === parentCategory.id)
+        !acc.some((item) => item.value === parentCategory.id)
       ) {
         acc.push({
           label: parentCategory.name,

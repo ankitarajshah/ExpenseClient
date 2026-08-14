@@ -89,7 +89,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({ open, onOpenChange, budget, onS
       onOpenChange(false);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
-        toast.error(error.response.data.message || "Failed to save budget.");
+        toast.error(error.response.data?.message || "Failed to save budget.");
       } else {
         toast.error("Failed to save budget.");
       }

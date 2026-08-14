@@ -1,4 +1,16 @@
 import axios from "axios";
+import type { AuthUser } from "../contexts/AuthContext";
+
+// Was copy-pasted verbatim into 5 different pages (BudgetList, GoalList,
+// GoalDetailDialog, admin/AdminUsersTab, admin/AdminSettingsTab) — a fix to
+// how this handles an error had to be applied by hand in all 5 places, and
+// the copies could silently drift apart over time.
+export const extractErrorMessage = (error: unknown, fallback: string): string => {
+  if (axios.isAxiosError(error) && error.response) {
+    return error.response.data?.message || fallback;
+  }
+  return fallback;
+};
 
 // Shared API base URL, derived from the environment with a sane local fallback.
 // Every network call in the app should build its URL from this constant
@@ -15,6 +27,7 @@ export const API_AUTH_URL = `${API_BASE_URL}/auth`;
 export const API_BUDGETS_URL = `${API_BASE_URL}/budgets`;
 export const API_GOALS_URL = `${API_BASE_URL}/goals`;
 export const API_ADMIN_URL = `${API_BASE_URL}/admin`;
+export const API_PLAID_URL = `${API_BASE_URL}/plaid`;
 
 // The refresh token lives in an httpOnly cookie the browser manages on its
 // own — this just makes sure axios actually sends/accepts it cross-origin.
@@ -78,7 +91,7 @@ let pendingRequests: Array<(token: string | null) => void> = [];
 // concurrent callers dedupe onto one actual network request, and
 // `waitForPendingRefresh` below lets `logout()` find out whether a refresh
 // is currently rotating the cookie it's about to revoke.
-let refreshPromise: Promise<{ accessToken: string; user: any }> | null = null;
+let refreshPromise: Promise<{ accessToken: string; user: AuthUser }> | null = null;
 const performRefresh = () => {
   if (!refreshPromise) {
     refreshPromise = axios
@@ -207,6 +220,22 @@ export const revokeSessionRequest = async (sessionId: string) => {
   return response.data;
 };
 
+// The raw Axios error object (what every catch block below used to log
+// directly) includes the outgoing request's config, headers included — so
+// `console.error("...", error)` was printing the live Authorization bearer
+// token to the browser console on every failed request. This logs enough to
+// debug the failure without that.
+export const logApiError = (context: string, error: unknown) => {
+  if (axios.isAxiosError(error)) {
+    console.error(context, {
+      status: error.response?.status,
+      message: error.response?.data?.message ?? error.message,
+    });
+    return;
+  }
+  console.error(context, error instanceof Error ? error.message : error);
+};
+
 export const fetchCategories = async (parentId?: string) => {
   try {
     const response = await axios.get(`${API_BASE_URL}/categories/fetch`, {
@@ -214,7 +243,7 @@ export const fetchCategories = async (parentId?: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error("Error fetching categories:", error);
+    logApiError("Error fetching categories:", error);
     throw error;
   }
 };
@@ -230,7 +259,7 @@ export const createCategory = async (categoryData: {
     );
     return response.data;
   } catch (error) {
-    console.error("Error creating category:", error);
+    logApiError("Error creating category:", error);
     throw error;
   }
 };
@@ -246,14 +275,24 @@ export const updateCategory = async (
     );
     return response.data;
   } catch (error) {
-    console.error("Error updating category:", error);
+    logApiError("Error updating category:", error);
     throw error;
   }
 };
 
 export const updateTransaction = async (
   transactionId: string,
-  updateData: any
+  updateData: Partial<{
+    title: string;
+    amount: number | null;
+    date: string;
+    categoryId: string | null;
+    personId: string | null;
+    transactionType: string | null;
+    accountId: string | null;
+    status: "completed" | "pending" | "later";
+    tags: Array<{ value?: string; id?: string; label?: string }>;
+  }>
 ) => {
   try {
     const response = await axios.put(
@@ -262,7 +301,7 @@ export const updateTransaction = async (
     );
     return response.data;
   } catch (error) {
-    console.error("Error updating transaction:", error);
+    logApiError("Error updating transaction:", error);
     throw error;
   }
 };
@@ -275,7 +314,7 @@ export const fetchTransaction = async (transactionId: string) => {
 
     return response.data;
   } catch (error) {
-    console.error("Error fetching transaction:", error);
+    logApiError("Error fetching transaction:", error);
     throw error;
   }
 };
@@ -298,8 +337,65 @@ export const createNewAccount = async (name: string, accNumber: string) => {
 
     return response.data;
   } catch (error) {
-    console.error("Error creating account:", error);
+    logApiError("Error creating account:", error);
     throw new Error("Failed to create account");
+  }
+};
+
+export const fetchAccounts = async () => {
+  try {
+    const response = await axios.get(API_ACCOUNTS_URL);
+    return response.data;
+  } catch (error) {
+    logApiError("Error fetching accounts:", error);
+    throw error;
+  }
+};
+
+export const createAccount = async (accountData: {
+  name: string;
+  accountType: "cash" | "bank" | "credit_card";
+  accNumber?: string | null;
+  openingBalance?: number;
+  creditLimit?: number | null;
+  paymentDueDay?: number | null;
+}) => {
+  try {
+    const response = await axios.post(API_ACCOUNTS_URL, accountData);
+    return response.data;
+  } catch (error) {
+    logApiError("Error creating account:", error);
+    throw error;
+  }
+};
+
+export const updateAccount = async (
+  accountId: string,
+  accountData: Partial<{
+    name: string;
+    accountType: "cash" | "bank" | "credit_card";
+    accNumber: string | null;
+    openingBalance: number;
+    creditLimit: number | null;
+    paymentDueDay: number | null;
+  }>
+) => {
+  try {
+    const response = await axios.patch(`${API_ACCOUNTS_URL}/${accountId}`, accountData);
+    return response.data;
+  } catch (error) {
+    logApiError("Error updating account:", error);
+    throw error;
+  }
+};
+
+export const deleteAccount = async (accountId: string) => {
+  try {
+    const response = await axios.delete(`${API_ACCOUNTS_URL}/${accountId}`);
+    return response.data;
+  } catch (error) {
+    logApiError("Error deleting account:", error);
+    throw error;
   }
 };
 
@@ -308,7 +404,7 @@ export const fetchBudgets = async () => {
     const response = await axios.get(API_BUDGETS_URL);
     return response.data.budgets;
   } catch (error) {
-    console.error("Error fetching budgets:", error);
+    logApiError("Error fetching budgets:", error);
     throw error;
   }
 };
@@ -323,7 +419,7 @@ export const createBudget = async (budgetData: {
     const response = await axios.post(API_BUDGETS_URL, budgetData);
     return response.data.budget;
   } catch (error) {
-    console.error("Error creating budget:", error);
+    logApiError("Error creating budget:", error);
     throw error;
   }
 };
@@ -342,7 +438,7 @@ export const updateBudget = async (
     const response = await axios.patch(`${API_BUDGETS_URL}/${budgetId}`, budgetData);
     return response.data.budget;
   } catch (error) {
-    console.error("Error updating budget:", error);
+    logApiError("Error updating budget:", error);
     throw error;
   }
 };
@@ -352,7 +448,7 @@ export const deleteBudget = async (budgetId: string) => {
     const response = await axios.delete(`${API_BUDGETS_URL}/${budgetId}`);
     return response.data;
   } catch (error) {
-    console.error("Error deleting budget:", error);
+    logApiError("Error deleting budget:", error);
     throw error;
   }
 };
@@ -362,7 +458,7 @@ export const fetchGoals = async () => {
     const response = await axios.get(API_GOALS_URL);
     return response.data.goals;
   } catch (error) {
-    console.error("Error fetching goals:", error);
+    logApiError("Error fetching goals:", error);
     throw error;
   }
 };
@@ -372,7 +468,7 @@ export const fetchGoal = async (goalId: string) => {
     const response = await axios.get(`${API_GOALS_URL}/${goalId}`);
     return response.data.goal;
   } catch (error) {
-    console.error("Error fetching goal:", error);
+    logApiError("Error fetching goal:", error);
     throw error;
   }
 };
@@ -386,7 +482,7 @@ export const createGoal = async (goalData: {
     const response = await axios.post(API_GOALS_URL, goalData);
     return response.data.goal;
   } catch (error) {
-    console.error("Error creating goal:", error);
+    logApiError("Error creating goal:", error);
     throw error;
   }
 };
@@ -404,7 +500,7 @@ export const updateGoal = async (
     const response = await axios.patch(`${API_GOALS_URL}/${goalId}`, goalData);
     return response.data.goal;
   } catch (error) {
-    console.error("Error updating goal:", error);
+    logApiError("Error updating goal:", error);
     throw error;
   }
 };
@@ -414,7 +510,7 @@ export const deleteGoal = async (goalId: string) => {
     const response = await axios.delete(`${API_GOALS_URL}/${goalId}`);
     return response.data;
   } catch (error) {
-    console.error("Error deleting goal:", error);
+    logApiError("Error deleting goal:", error);
     throw error;
   }
 };
@@ -430,7 +526,7 @@ export const addContribution = async (
     );
     return response.data.contribution;
   } catch (error) {
-    console.error("Error adding contribution:", error);
+    logApiError("Error adding contribution:", error);
     throw error;
   }
 };
@@ -442,7 +538,7 @@ export const deleteContribution = async (goalId: string, contributionId: string)
     );
     return response.data;
   } catch (error) {
-    console.error("Error deleting contribution:", error);
+    logApiError("Error deleting contribution:", error);
     throw error;
   }
 };
@@ -452,7 +548,7 @@ export const fetchAdminUsers = async (params: { page?: number; limit?: number } 
     const response = await axios.get(`${API_ADMIN_URL}/users`, { params });
     return response.data;
   } catch (error) {
-    console.error("Error fetching admin users:", error);
+    logApiError("Error fetching admin users:", error);
     throw error;
   }
 };
@@ -462,7 +558,7 @@ export const getAdminUser = async (userId: string) => {
     const response = await axios.get(`${API_ADMIN_URL}/users/${userId}`);
     return response.data;
   } catch (error) {
-    console.error("Error fetching admin user:", error);
+    logApiError("Error fetching admin user:", error);
     throw error;
   }
 };
@@ -472,7 +568,7 @@ export const changeUserRole = async (userId: string, role: "user" | "admin") => 
     const response = await axios.patch(`${API_ADMIN_URL}/users/${userId}/role`, { role });
     return response.data.user;
   } catch (error) {
-    console.error("Error changing user role:", error);
+    logApiError("Error changing user role:", error);
     throw error;
   }
 };
@@ -484,7 +580,7 @@ export const setUserActive = async (userId: string, isActive: boolean) => {
     });
     return response.data.user;
   } catch (error) {
-    console.error("Error setting user active status:", error);
+    logApiError("Error setting user active status:", error);
     throw error;
   }
 };
@@ -494,7 +590,7 @@ export const revokeUserSessions = async (userId: string) => {
     const response = await axios.post(`${API_ADMIN_URL}/users/${userId}/revoke-sessions`);
     return response.data;
   } catch (error) {
-    console.error("Error revoking user sessions:", error);
+    logApiError("Error revoking user sessions:", error);
     throw error;
   }
 };
@@ -504,7 +600,7 @@ export const fetchSettings = async () => {
     const response = await axios.get(`${API_ADMIN_URL}/settings`);
     return response.data.settings;
   } catch (error) {
-    console.error("Error fetching settings:", error);
+    logApiError("Error fetching settings:", error);
     throw error;
   }
 };
@@ -514,7 +610,7 @@ export const updateSetting = async (key: string, value: boolean | number | strin
     const response = await axios.patch(`${API_ADMIN_URL}/settings/${key}`, { value });
     return response.data.setting;
   } catch (error) {
-    console.error("Error updating setting:", error);
+    logApiError("Error updating setting:", error);
     throw error;
   }
 };
@@ -532,7 +628,57 @@ export const fetchAuditLogs = async (
     const response = await axios.get(`${API_ADMIN_URL}/audit-logs`, { params });
     return response.data;
   } catch (error) {
-    console.error("Error fetching audit logs:", error);
+    logApiError("Error fetching audit logs:", error);
+    throw error;
+  }
+};
+
+export const createPlaidLinkToken = async () => {
+  try {
+    const response = await axios.post(`${API_PLAID_URL}/link-token`);
+    return response.data.linkToken;
+  } catch (error) {
+    logApiError("Error creating Plaid link token:", error);
+    throw error;
+  }
+};
+
+export const exchangePlaidPublicToken = async (publicToken: string) => {
+  try {
+    const response = await axios.post(`${API_PLAID_URL}/exchange-token`, { publicToken });
+    return response.data.item;
+  } catch (error) {
+    logApiError("Error exchanging Plaid public token:", error);
+    throw error;
+  }
+};
+
+export const fetchPlaidItems = async () => {
+  try {
+    const response = await axios.get(`${API_PLAID_URL}/items`);
+    return response.data;
+  } catch (error) {
+    logApiError("Error fetching Plaid items:", error);
+    throw error;
+  }
+};
+
+export const syncPlaidTransactions = async (itemId: string) => {
+  try {
+    const response = await axios.post(`${API_PLAID_URL}/items/${itemId}/sync`);
+    return response.data;
+  } catch (error) {
+    logApiError("Error syncing Plaid transactions:", error);
+    throw error;
+  }
+};
+
+export const removePlaidItem = async (itemId: string) => {
+  try {
+    const response = await axios.delete(`${API_PLAID_URL}/items/${itemId}`);
+    return response.data;
+  } catch (error) {
+    logApiError("Error removing Plaid item:", error);
     throw error;
   }
 };

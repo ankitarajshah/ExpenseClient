@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { Trash2 } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -13,7 +12,12 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import LoadingState from "../components/LoadingState";
-import { fetchGoal, addContribution, deleteContribution } from "../services/api";
+import {
+  fetchGoal,
+  addContribution,
+  deleteContribution,
+  extractErrorMessage,
+} from "../services/api";
 
 type Contribution = {
   id: string;
@@ -45,13 +49,6 @@ interface GoalDetailDialogProps {
   // own progress does.
   onChanged: () => void;
 }
-
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error) && error.response) {
-    return error.response.data?.message || fallback;
-  }
-  return fallback;
-};
 
 // Own fetch/loading/error state (fetchGoal(id), not the parent list's data)
 // since a goal's contribution history is only ever needed once this dialog

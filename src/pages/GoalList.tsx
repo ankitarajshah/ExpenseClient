@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { motion } from "framer-motion";
 import { Target, Pencil, Power, Trash2, Plus, Eye } from "lucide-react";
@@ -15,7 +14,7 @@ import {
 } from "../components/ui/dialog";
 import LoadingState from "../components/LoadingState";
 import EmptyState from "../components/EmptyState";
-import { fetchGoals, updateGoal, deleteGoal } from "../services/api";
+import { fetchGoals, updateGoal, deleteGoal, extractErrorMessage } from "../services/api";
 import GoalForm, { Goal } from "./GoalForm";
 import GoalDetailDialog from "./GoalDetailDialog";
 
@@ -24,13 +23,6 @@ type GoalWithProgress = Goal & {
   remaining: number;
   percentComplete: number;
   isAchieved: boolean;
-};
-
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error) && error.response) {
-    return error.response.data?.message || fallback;
-  }
-  return fallback;
 };
 
 const goalStatus = (

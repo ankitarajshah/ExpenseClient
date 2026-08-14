@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { MoreVertical } from "lucide-react";
 import { Card } from "../../components/ui/card";
@@ -27,6 +26,7 @@ import {
   changeUserRole,
   setUserActive,
   revokeUserSessions,
+  extractErrorMessage,
 } from "../../services/api";
 
 type AdminUser = {
@@ -39,13 +39,34 @@ type AdminUser = {
   createdAt: string;
 };
 
-type ConfirmAction = { type: "deactivate" | "revoke"; user: AdminUser };
+type ConfirmAction = {
+  type: "promote" | "demote" | "deactivate" | "reactivate" | "revoke";
+  user: AdminUser;
+};
 
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error) && error.response) {
-    return error.response.data?.message || fallback;
-  }
-  return fallback;
+const CONFIRM_COPY: Record<ConfirmAction["type"], { title: string; body: (name: string) => string }> = {
+  promote: {
+    title: "Promote to admin",
+    body: (name) => `Are you sure you want to make "${name}" an admin? They'll gain full access to this panel.`,
+  },
+  demote: {
+    title: "Demote to user",
+    body: (name) => `Are you sure you want to remove admin access from "${name}"?`,
+  },
+  deactivate: {
+    title: "Deactivate user",
+    body: (name) =>
+      `Are you sure you want to deactivate "${name}"? This also signs them out of every existing session.`,
+  },
+  reactivate: {
+    title: "Reactivate user",
+    body: (name) => `Are you sure you want to reactivate "${name}"?`,
+  },
+  revoke: {
+    title: "Revoke sessions",
+    body: (name) =>
+      `Are you sure you want to revoke every active session for "${name}"? They will need to log in again.`,
+  },
 };
 
 const LIMIT = 10;
@@ -58,7 +79,6 @@ const AdminUsersTab: React.FC = () => {
   const [page, setPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
-  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -83,60 +103,63 @@ const AdminUsersTab: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleRoleToggle = async (target: AdminUser) => {
-    if (pendingUserId) return;
-    setPendingUserId(target.id);
-    try {
-      const nextRole = target.role === "admin" ? "user" : "admin";
-      await changeUserRole(target.id, nextRole);
-      toast.success(
-        nextRole === "admin" ? `${target.name} is now an admin.` : `${target.name} is now a user.`
-      );
-      await load(page);
-    } catch (err) {
-      console.error("Error changing role:", err);
-      toast.error(extractErrorMessage(err, "Failed to change role."));
-    } finally {
-      setPendingUserId(null);
-    }
-  };
-
-  const handleActivate = async (target: AdminUser) => {
-    if (pendingUserId) return;
-    setPendingUserId(target.id);
-    try {
-      await setUserActive(target.id, true);
-      toast.success(`${target.name} reactivated.`);
-      await load(page);
-    } catch (err) {
-      console.error("Error activating user:", err);
-      toast.error(extractErrorMessage(err, "Failed to activate user."));
-    } finally {
-      setPendingUserId(null);
-    }
-  };
-
+  // Promote-to-admin is the single most privileged action in this tab, yet
+  // used to fire immediately on click with no confirmation — weaker than
+  // deactivate/revoke, which already went through this same Dialog. All
+  // four mutating actions now share one confirm step for a consistent gate.
   const handleConfirm = async () => {
     if (!confirmAction || confirming) return;
     setConfirming(true);
     const { type, user: target } = confirmAction;
     try {
-      if (type === "deactivate") {
-        await setUserActive(target.id, false);
-        toast.success(`${target.name} deactivated.`);
-      } else {
-        await revokeUserSessions(target.id);
-        toast.success(`Sessions revoked for ${target.name}.`);
+      switch (type) {
+        case "promote":
+          await changeUserRole(target.id, "admin");
+          toast.success(`${target.name} is now an admin.`);
+          break;
+        case "demote":
+          await changeUserRole(target.id, "user");
+          toast.success(`${target.name} is now a user.`);
+          break;
+        case "deactivate":
+          await setUserActive(target.id, false);
+          toast.success(`${target.name} deactivated.`);
+          break;
+        case "reactivate":
+          await setUserActive(target.id, true);
+          toast.success(`${target.name} reactivated.`);
+          break;
+        case "revoke":
+          await revokeUserSessions(target.id);
+          toast.success(`Sessions revoked for ${target.name}.`);
+          break;
       }
-      await load(page);
+      // Patched in place instead of a full `load(page)` — every field this
+      // mutates (role/isActive) is already known from which action just
+      // succeeded, so a full-list refetch only bought a "Loading users..."
+      // flash of the entire table for a single-row change. Revoke touches
+      // no column shown here, so it's a no-op patch (still fine to run).
+      setUsers((prev) =>
+        prev.map((u) => {
+          if (u.id !== target.id) return u;
+          if (type === "promote") return { ...u, role: "admin" as const };
+          if (type === "demote") return { ...u, role: "user" as const };
+          if (type === "deactivate") return { ...u, isActive: false };
+          if (type === "reactivate") return { ...u, isActive: true };
+          return u;
+        })
+      );
     } catch (err) {
       console.error("Error performing user action:", err);
-      toast.error(
-        extractErrorMessage(
-          err,
-          type === "deactivate" ? "Failed to deactivate user." : "Failed to revoke sessions."
-        )
-      );
+      const fallback =
+        type === "promote" || type === "demote"
+          ? "Failed to change role."
+          : type === "deactivate"
+          ? "Failed to deactivate user."
+          : type === "reactivate"
+          ? "Failed to activate user."
+          : "Failed to revoke sessions.";
+      toast.error(extractErrorMessage(err, fallback));
     } finally {
       setConfirming(false);
       setConfirmAction(null);
@@ -215,14 +238,21 @@ const AdminUsersTab: React.FC = () => {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8"
-                            disabled={isSelf || pendingUserId === target.id}
+                            disabled={isSelf || (confirming && confirmAction?.user.id === target.id)}
                             aria-label="User actions"
                           >
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleRoleToggle(target)}>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              setConfirmAction({
+                                type: target.role === "admin" ? "demote" : "promote",
+                                user: target,
+                              })
+                            }
+                          >
                             {target.role === "admin" ? "Demote to user" : "Promote to admin"}
                           </DropdownMenuItem>
                           {target.isActive ? (
@@ -232,7 +262,9 @@ const AdminUsersTab: React.FC = () => {
                               Deactivate
                             </DropdownMenuItem>
                           ) : (
-                            <DropdownMenuItem onClick={() => handleActivate(target)}>
+                            <DropdownMenuItem
+                              onClick={() => setConfirmAction({ type: "reactivate", user: target })}
+                            >
                               Reactivate
                             </DropdownMenuItem>
                           )}
@@ -271,14 +303,10 @@ const AdminUsersTab: React.FC = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {confirmAction?.type === "deactivate" ? "Deactivate user" : "Revoke sessions"}
-            </DialogTitle>
+            <DialogTitle>{CONFIRM_COPY[confirmAction?.type ?? "revoke"].title}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted">
-            {confirmAction?.type === "deactivate"
-              ? `Are you sure you want to deactivate "${confirmAction.user.name}"? This also signs them out of every existing session.`
-              : `Are you sure you want to revoke every active session for "${confirmAction?.user.name}"? They will need to log in again.`}
+            {confirmAction && CONFIRM_COPY[confirmAction.type].body(confirmAction.user.name)}
           </p>
           <DialogFooter>
             <Button
@@ -288,7 +316,15 @@ const AdminUsersTab: React.FC = () => {
             >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleConfirm} disabled={confirming}>
+            <Button
+              variant={
+                confirmAction?.type === "deactivate" || confirmAction?.type === "revoke"
+                  ? "destructive"
+                  : "default"
+              }
+              onClick={handleConfirm}
+              disabled={confirming}
+            >
               {confirming ? "Working..." : "Confirm"}
             </Button>
           </DialogFooter>

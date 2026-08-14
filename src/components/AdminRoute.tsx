@@ -9,7 +9,7 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
 
   if (user?.role !== "admin") {
-    return <Navigate to="/all" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;

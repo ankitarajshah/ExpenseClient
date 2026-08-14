@@ -81,7 +81,7 @@ const GoalForm: React.FC<GoalFormProps> = ({ open, onOpenChange, goal, onSaved }
       onOpenChange(false);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
-        toast.error(error.response.data.message || "Failed to save goal.");
+        toast.error(error.response.data?.message || "Failed to save goal.");
       } else {
         toast.error("Failed to save goal.");
       }
